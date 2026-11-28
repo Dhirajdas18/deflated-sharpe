@@ -253,4 +253,79 @@ def report_trials(out_dir: Path, reps: int = 400, n_trials: int = 100) -> dict:
     return out
 
 
-REPORTS = {"basics": report_basics, "calibration": report_calibration, "trials": report_trials}
+COST_CASES = [("₹1,000", 1_000, 1), ("₹50,000", 50_000, 1), ("₹50,000", 50_000, 5),
+              ("₹5 lakh", 500_000, 5), ("₹5 lakh", 500_000, 10)]
+MAIN = ("₹50,000", 5)
+
+
+def _next_day():
+    from dsr.nextday import load, next_day_returns
+
+    return next_day_returns(load())
+
+
+def costs_chart(rows: list[dict], out_dir: Path) -> None:
+    """Cost of one next-day round trip, by amount and style."""
+    fig, ax = plt.subplots(figsize=(12, 4.8))
+    labels = [f"{r['capital']} in {r['k']} stock{'s' if r['k'] > 1 else ''}"
+              for r in rows if r["style"] == "intraday"]
+    y = np.arange(len(labels))
+    for k, (style, color) in enumerate((("delivery", plots.SERIES[0]),
+                                        ("intraday", plots.SERIES[1]))):
+        v = [100 * r["round_trip"] for r in rows if r["style"] == style]
+        ax.barh(y + (k - 0.5) * 0.38, v, height=0.34, color=color,
+                label="overnight (delivery)" if style == "delivery" else "intraday")
+    ax.set_yticks(y, labels)
+    ax.invert_yaxis()
+    ax.set_xlabel("Cost of one round trip, % of the amount traded "
+                  "(Zerodha charges + 0.05% slippage a side)")
+    ax.set_title("What each next-day trade costs: the edge a rule must beat every day", loc="left")
+    ax.legend(loc="lower right", frameon=False)
+    ax.grid(axis="y", visible=False)
+    plots.save(fig, out_dir, "costs")
+
+
+def report_costs(out_dir: Path) -> dict:
+    """Round-trip costs of a next-day trade at each amount and style, as a yearly cost and as the
+    annual Sharpe a rule needs before costs to break even and to pass the 95% luck bar."""
+    from dsr.calibrate import quantile_bar
+    from dsr.costs import RATES_DATE, round_trip
+    from dsr.nextday import random_pick_excess
+
+    rets = _next_day()
+    days = rets.index.get_level_values("date").unique().sort_values()
+    per_year = len(days) / ((days[-1] - days[0]).days / 365.25)
+    col = {"delivery": "overnight", "intraday": "intraday"}
+    sd = {}
+    for st in ("delivery", "intraday"):
+        for k in sorted({c[2] for c in COST_CASES}):
+            sd[(st, k)] = float(random_pick_excess(rets, k, col[st], seed=7).std())
+    bar = quantile_bar(100, 1.0) / math.sqrt(3)  # 95% bar for 100 tries over 3 years, annual Sharpe
+    rows, out = [], {"rates": f"zerodha.com/charges, read {RATES_DATE}; slippage 0.05% a side",
+                     "lake": f"top 200, {days[0].date()} to {days[-1].date()}, "
+                             f"{per_year:.0f} trading days a year"}
+    for st in ("delivery", "intraday"):
+        for cap, amount, k in COST_CASES:
+            rt = round_trip(amount / k, st)
+            be = rt / sd[(st, k)] * math.sqrt(per_year)
+            row = {"style": st, "capital": cap, "k": k, "round_trip": rt, "yearly": rt * per_year,
+                   "sd": sd[(st, k)], "breakeven_sharpe": be, "needed_sharpe": be + bar,
+                   "unaffordable": float((rets["price"] > amount / k).mean())}
+            rows.append(row)
+            out[f"{st}, {cap} in {k}: round trip, yearly cost, break-even / needed annual Sharpe, "
+                "stock-days a share costs more than the amount"] = (
+                f"{100 * rt:.3f}%, {100 * rt * per_year:.0f}%, {be:.2f} / {be + bar:.2f}, "
+                f"{100 * row['unaffordable']:.1f}%")
+    out["95% luck bar, 100 tries over 3 years (annual Sharpe)"] = round(bar, 2)
+    for st in ("delivery", "intraday"):
+        out[f"{st}, {MAIN[0]} in {MAIN[1]}, round trip at slippage 0 / 0.05% / 0.1%"] = " / ".join(
+            f"{100 * round_trip(50_000 / MAIN[1], st, sl):.3f}%" for sl in (0, 0.0005, 0.001))
+    costs_chart(rows, out_dir)
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / "costs.json").write_text(json.dumps({"rows": rows, "bar": bar, "per_year": per_year,
+                                                 "rates_date": RATES_DATE}, indent=1))
+    return out
+
+
+REPORTS = {"basics": report_basics, "calibration": report_calibration, "trials": report_trials,
+           "costs": report_costs}

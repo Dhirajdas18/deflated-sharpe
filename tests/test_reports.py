@@ -28,3 +28,21 @@ def test_report_trials_runs(tmp_path, monkeypatch):
     d = json.loads((tmp_path / "trials.json").read_text())
     assert d["null"] and d["power"] and out
     assert (tmp_path / "trials.png").exists()
+
+
+def test_report_costs_runs(tmp_path, monkeypatch):
+    import numpy as np
+    import pandas as pd
+
+    days = pd.bdate_range("2014-01-06", periods=300)
+    idx = pd.MultiIndex.from_product([days, [f"S{i}" for i in range(20)]], names=["date", "symbol"])
+    rng = np.random.default_rng(0)
+    fake = pd.DataFrame({"overnight": rng.normal(0, 0.02, len(idx)),
+                         "intraday": rng.normal(0, 0.015, len(idx)),
+                         "price": rng.uniform(50, 5000, len(idx))}, index=idx)
+    monkeypatch.setattr(r, "DATA", tmp_path)
+    monkeypatch.setattr(r, "_next_day", lambda: fake)
+    out = r.report_costs(tmp_path)
+    d = json.loads((tmp_path / "costs.json").read_text())
+    assert len(d["rows"]) == 10 and out
+    assert (tmp_path / "costs.png").exists()

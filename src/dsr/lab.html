@@ -118,3 +118,19 @@ check is fooled about 5% of the time.</p>
     `<tr><td>${r.case}</td>${ways.map((w) => `<td>${(100 * r["pass_" + w]).toFixed(1)}%</td>`).join("")}</tr>`).join("");
 })();
 </script>
+<h3 id="costs">What a next-day trade costs</h3>
+<p class="note">How to read it: one round trip is buying at the next day’s open and selling at the
+following open (overnight, delivery) or the same day’s close (intraday), with Zerodha’s charges
+(read $ratesdate) and 0.05% slippage each way. “A year” assumes every pick is replaced every trading day.
+“Sharpe to break even” is what a rule must show against the top-200 basket before costs just to stay
+level.</p>
+<div class="table-scroll"><table class="data" id="k-table">
+<thead><tr><th scope="col">Amount</th><th scope="col">Style</th><th scope="col">One round trip</th><th scope="col">A year</th><th scope="col">Sharpe to break even</th><th scope="col">Stocks priced above the amount</th></tr></thead>
+<tbody></tbody></table></div>
+<script>
+(() => {
+  const K = $costs;
+  document.querySelector("#k-table tbody").innerHTML = K.rows.map((r) =>
+    `<tr><td>${r.capital} in ${r.k}</td><td>${r.style === "delivery" ? "overnight" : "intraday"}</td><td>${(100 * r.round_trip).toFixed(2)}%</td><td>${(100 * r.yearly).toFixed(0)}%</td><td>${r.breakeven_sharpe.toFixed(1)}</td><td>${(100 * r.unaffordable).toFixed(1)}%</td></tr>`).join("");
+})();
+</script>

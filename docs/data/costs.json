@@ -1,0 +1,117 @@
+{
+ "rows": [
+  {
+   "style": "delivery",
+   "capital": "\u20b91,000",
+   "k": 1,
+   "round_trip": 0.018564812,
+   "yearly": 4.565012926587185,
+   "sd": 0.02217977627181542,
+   "breakeven_sharpe": 13.125296489633431,
+   "needed_sharpe": 15.02097271398306,
+   "unaffordable": 0.23761386811692725
+  },
+  {
+   "style": "delivery",
+   "capital": "\u20b950,000",
+   "k": 1,
+   "round_trip": 0.003531612,
+   "yearly": 0.868409248189016,
+   "sd": 0.02217977627181542,
+   "breakeven_sharpe": 2.4968448151453027,
+   "needed_sharpe": 4.392521039494932,
+   "unaffordable": 0.0026138681169272605
+  },
+  {
+   "style": "delivery",
+   "capital": "\u20b950,000",
+   "k": 5,
+   "round_trip": 0.004758812,
+   "yearly": 1.1701728137725402,
+   "sd": 0.010129434916556225,
+   "breakeven_sharpe": 7.366972652791771,
+   "needed_sharpe": 9.2626488771414,
+   "unaffordable": 0.023552005438477228
+  },
+  {
+   "style": "delivery",
+   "capital": "\u20b95 lakh",
+   "k": 5,
+   "round_trip": 0.0033782120000000002,
+   "yearly": 0.8306888024910756,
+   "sd": 0.010129434916556225,
+   "breakeven_sharpe": 5.229707628570533,
+   "needed_sharpe": 7.125383852920162,
+   "unaffordable": 0.0
+  },
+  {
+   "style": "delivery",
+   "capital": "\u20b95 lakh",
+   "k": 10,
+   "round_trip": 0.003531612,
+   "yearly": 0.868409248189016,
+   "sd": 0.006971488677890673,
+   "breakeven_sharpe": 7.943706422560099,
+   "needed_sharpe": 9.839382646909728,
+   "unaffordable": 0.0026138681169272605
+  },
+  {
+   "style": "intraday",
+   "capital": "\u20b91,000",
+   "k": 1,
+   "round_trip": 0.002062812,
+   "yearly": 0.5072372101112128,
+   "sd": 0.020754484158364124,
+   "breakeven_sharpe": 1.5585596679909552,
+   "needed_sharpe": 3.4542358923405843,
+   "unaffordable": 0.23761386811692725
+  },
+  {
+   "style": "intraday",
+   "capital": "\u20b950,000",
+   "k": 1,
+   "round_trip": 0.002062812,
+   "yearly": 0.5072372101112128,
+   "sd": 0.020754484158364124,
+   "breakeven_sharpe": 1.5585596679909552,
+   "needed_sharpe": 3.4542358923405843,
+   "unaffordable": 0.0026138681169272605
+  },
+  {
+   "style": "intraday",
+   "capital": "\u20b950,000",
+   "k": 5,
+   "round_trip": 0.002062812,
+   "yearly": 0.5072372101112128,
+   "sd": 0.009354202124220173,
+   "breakeven_sharpe": 3.4580289702559956,
+   "needed_sharpe": 5.353705194605625,
+   "unaffordable": 0.023552005438477228
+  },
+  {
+   "style": "intraday",
+   "capital": "\u20b95 lakh",
+   "k": 5,
+   "round_trip": 0.0018268120000000001,
+   "yearly": 0.4492057551913044,
+   "sd": 0.009354202124220173,
+   "breakeven_sharpe": 3.0624064719476602,
+   "needed_sharpe": 4.958082696297289,
+   "unaffordable": 0.0
+  },
+  {
+   "style": "intraday",
+   "capital": "\u20b95 lakh",
+   "k": 10,
+   "round_trip": 0.002062812,
+   "yearly": 0.5072372101112128,
+   "sd": 0.00627500574436615,
+   "breakeven_sharpe": 5.154911924698321,
+   "needed_sharpe": 7.05058814904795,
+   "unaffordable": 0.0026138681169272605
+  }
+ ],
+ "bar": 1.895676224349629,
+ "per_year": 245.89599542334096,
+ "rates_date": "2026-11-28"
+}

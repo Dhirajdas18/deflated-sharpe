@@ -15,7 +15,7 @@ enter a Sharpe ratio, a track record and the number of variants tried, and see w
 - [x] Probabilistic and deflated Sharpe ratio and minimum track record length, written from scratch
 - [x] Calibration: how often "deflated Sharpe ratio ≥ 0.95" passes a strategy with no edge
 - [x] A fair count of tries when the variants are near-copies of each other
-- [ ] Next-day trading costs in India: overnight delivery against intraday
+- [x] Next-day trading costs in India: overnight delivery against intraday
 - [ ] A search over next-day rules on NSE stocks, checked once on later years
 - [ ] How many days of paper results a next-day rule needs before it can be believed
 - [ ] What to use: one check to run before trusting any short-term rule
@@ -87,17 +87,41 @@ with the standard error of the best one's Sharpe; and three smaller counts from 
   in 383 of 400 searches and confirmed in 286 (Li–Ji 334, clusters 354). At Sharpe 1 it was picked in
   242 and confirmed in 52.
 
+### 4. A next-day trade costs about 0.2% intraday and 0.34–1.86% overnight: more than the stake in a year
+
+<a href="docs/img/costs.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/costs.png"><img src="docs/img/costs.gif" alt="Cost of one next-day round trip by amount: overnight 0.34% to 1.86%, intraday 0.18% to 0.21%" width="720"></picture></a>
+
+One round trip is a buy at the next day's open and a sale at the following open (overnight, which is a
+delivery trade) or at the same day's close (intraday). Costs are Zerodha's charges as listed on 28 Nov
+2026 plus 0.05% slippage each way; the DP charge (₹15.34 per stock sold) is taken as delivery-only. The
+amounts are ₹1,000 in one stock, ₹50,000 in 1 or 5, and ₹5 lakh in 5 or 10. A yearly figure assumes every
+pick is replaced every trading day. To turn a cost into a Sharpe ratio, the daily spread of k random top-200
+stocks against the equal-weight top-200 basket is measured on 2014-2019 (246 trading days a year).
+
+- **Small overnight trades are eaten by the fixed DP charge.** ₹1,000 overnight costs 1.86% a round trip;
+  ₹50,000 in 5 stocks 0.48%; ₹5 lakh in 5 stocks 0.34%.
+- **Intraday costs about 0.2% at every size, half of it slippage.** 0.21% from ₹1,000 to ₹50,000
+  (0.11% without slippage), 0.18% at ₹1 lakh a stock, where the ₹20 brokerage cap starts to help.
+- **Trading every day multiplies it.** ₹50,000 in 5 stocks, replaced daily, pays 51% of the money a year
+  intraday and 117% overnight.
+- **So a rule needs a large edge before it starts.** ₹50,000 in 5 stocks needs an annual Sharpe of 3.5
+  against the basket before costs just to break even intraday (7.4 overnight); add the luck bar for 100 tries
+  over 3 years (1.9) and it needs 5.35 to pass.
+- **₹1,000 limits what can be bought.** On 23.8% of stock-days in the top 200 one share cost more than
+  ₹1,000.
+
 ## Quick start
 
 ```bash
 uv sync
-uv run dsr report basics                # topics: basics, calibration, trials
+uv run dsr report basics                # topics: basics, calibration, trials, costs
 uv run python scripts/build_site.py     # site/index.html from docs/data
 uv run pytest
 ```
 
-Finding 1 needs no data. Later findings read a local NSE bhavcopy archive; it is not committed, and
-nothing after 26 Nov 2025 is read from it.
+Findings 1-3 need no data. Later findings read a local NSE bhavcopy archive with `panel.parquet`
+(`DSR_LAKE_DIR=/path/to/lake uv run dsr report costs`); it is not committed, and nothing after 26 Nov
+2025 is read from it.
 
 ## Design
 
@@ -106,12 +130,15 @@ nothing after 26 Nov 2025 is read from it.
 - `src/dsr/synth.py`: strategy families with a known true Sharpe, correlation, fat tails, skew and
   autocorrelation.
 - `src/dsr/calibrate.py`: repeated searches with a known answer; the 95% quantile bar.
+- `src/dsr/costs.py`: Zerodha round-trip costs, delivery and intraday, dated.
+- `src/dsr/data.py`, `nextday.py`: the lake reader (stops at 26 Nov 2025) and next-day returns of the
+  point-in-time top 200.
 - `src/dsr/trials.py`: effective number of tries (eigenvalue participation, Li–Ji, clusters) and the
   standard error of a Sharpe ratio.
 - `src/dsr/reports.py`, `plots.py`, `site.py`: report numbers and charts, chart style, the lab page.
 - Conventions: Sharpe ratios are daily inside the code and annualised by calendar time for display;
   kurtosis is the plain kind (normal = 3); the lab runs the same formulas and is checked against Python.
-- Data: NSE daily bhavcopy archive, local only (later findings).
+- Data: NSE daily bhavcopy archive, local only (from finding 4); rules are chosen on 2014-2019.
 - Charts: every chart is a PNG plus an animated GIF made by `dsr report`.
 
 Research only, not investment advice. MIT licence.
