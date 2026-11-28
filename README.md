@@ -84,7 +84,8 @@ with the standard error of the best one's Sharpe; and three smaller counts from 
 - **Smaller counts buy power but are fooled more.** The eigenvalue and cluster counts were fooled up to
   103 and 85 times in 400; Li–Ji up to 36 (fat tails, grouped).
 - **Even so, the honest way catches most real Sharpe-2 ideas.** A real idea of annual Sharpe 2 was picked
-  in 383 of 400 searches and confirmed in 286 (Li–Ji 334, clusters 354); at Sharpe 1, 52 of 242 picked.
+  in 383 of 400 searches and confirmed in 286 (Li–Ji 334, clusters 354). At Sharpe 1 it was picked in
+  242 and confirmed in 52.
 
 ## Quick start
 
