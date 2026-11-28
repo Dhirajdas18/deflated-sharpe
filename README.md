@@ -61,7 +61,7 @@ nothing after 26 Nov 2025 is read from it.
 - `src/dsr/reports.py`, `plots.py`, `site.py`: report numbers and charts, chart style, the lab page.
 - Conventions: Sharpe ratios are daily inside the code and annualised by calendar time for display;
   kurtosis is the plain kind (normal = 3); the lab runs the same formulas and is checked against Python.
-- Data: NSE daily bhavcopy archive, local only (from finding 4).
+- Data: NSE daily bhavcopy archive, local only (later findings).
 - Charts: every chart is a PNG plus an animated GIF made by `dsr report`.
 
 Research only, not investment advice. MIT licence.
