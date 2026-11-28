@@ -1,0 +1,110 @@
+{
+ "null": [
+  {
+   "case": "10 tries",
+   "tries": 10,
+   "days": 756,
+   "false_pass": 0.0,
+   "threshold": 0.7604237184126807,
+   "qbar_false_pass": 0.0225
+  },
+  {
+   "case": "100 tries",
+   "tries": 100,
+   "days": 756,
+   "false_pass": 0.0025,
+   "threshold": 0.7572836545806488,
+   "qbar_false_pass": 0.0375
+  },
+  {
+   "case": "1000 tries",
+   "tries": 1000,
+   "days": 756,
+   "false_pass": 0.0,
+   "threshold": 0.723975092180329,
+   "qbar_false_pass": 0.0475
+  },
+  {
+   "case": "fat tails (t, 5 df)",
+   "tries": 100,
+   "days": 756,
+   "false_pass": 0.0,
+   "threshold": 0.7728835549758076,
+   "qbar_false_pass": 0.0425
+  },
+  {
+   "case": "negative skew",
+   "tries": 100,
+   "days": 756,
+   "false_pass": 0.0025,
+   "threshold": 0.7842306988326289,
+   "qbar_false_pass": 0.07
+  },
+  {
+   "case": "autocorrelation +0.1",
+   "tries": 100,
+   "days": 756,
+   "false_pass": 0.0,
+   "threshold": 0.7950690790537102,
+   "qbar_false_pass": 0.0475
+  },
+  {
+   "case": "autocorrelation \u22120.1",
+   "tries": 100,
+   "days": 756,
+   "false_pass": 0.0,
+   "threshold": 0.7633876622588708,
+   "qbar_false_pass": 0.0525
+  },
+  {
+   "case": "1 year of results",
+   "tries": 100,
+   "days": 250,
+   "false_pass": 0.0,
+   "threshold": 0.750505017139855,
+   "qbar_false_pass": 0.04
+  },
+  {
+   "case": "10 years of results",
+   "tries": 100,
+   "days": 2520,
+   "false_pass": 0.0,
+   "threshold": 0.7810812475678109,
+   "qbar_false_pass": 0.07
+  },
+  {
+   "case": "tries correlated 0.5",
+   "tries": 100,
+   "days": 756,
+   "false_pass": 0.02,
+   "threshold": 0.907111955907773,
+   "qbar_false_pass": 0.25
+  },
+  {
+   "case": "tries correlated 0.9",
+   "tries": 100,
+   "days": 756,
+   "false_pass": 0.025,
+   "threshold": 0.913434739246338,
+   "qbar_false_pass": 0.375
+  }
+ ],
+ "power": [
+  {
+   "annual": 1.0,
+   "caught_095": 0.0075,
+   "caught_thr": 0.0525,
+   "caught_qbar": 0.05,
+   "picked": 0.245
+  },
+  {
+   "annual": 2.0,
+   "caught_095": 0.18,
+   "caught_thr": 0.52,
+   "caught_qbar": 0.51,
+   "picked": 0.785
+  }
+ ],
+ "threshold": 0.7728835549758076,
+ "reps": 400
+}

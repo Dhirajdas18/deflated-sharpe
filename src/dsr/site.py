@@ -1,6 +1,7 @@
 """The Sharpe lab: one static page; the calculator runs in the browser."""
 
 import datetime
+import json
 import re
 from pathlib import Path
 from string import Template
@@ -20,8 +21,11 @@ PAGE = Template((HERE / "page.html").read_text(encoding="utf-8"))
 REPO = "https://github.com/Dhirajdas18/deflated-sharpe"
 
 
-def lab_section(_: dict) -> str:
-    return LAB
+def lab_section(d: dict) -> str:
+    cal = d["cal"]
+    lab = LAB.replace("$cal", json.dumps({k: cal[k] for k in ("null", "threshold")},
+                                         separators=(",", ":")))
+    return lab.replace("$reps", f"{cal['reps']:,}")
 
 
 def method_section(_: dict) -> str:

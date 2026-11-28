@@ -8,6 +8,7 @@ from dsr.site import build_html
 
 def main() -> None:
     d = json.loads(Path("docs/data/basics.json").read_text())
+    d["cal"] = json.loads(Path("docs/data/calibration.json").read_text())
     out = Path("site/index.html")
     out.parent.mkdir(exist_ok=True)
     out.write_text(build_html(d), encoding="utf-8")

@@ -13,7 +13,7 @@ enter a Sharpe ratio, a track record and the number of variants tried, and see w
 ## Features
 
 - [x] Probabilistic and deflated Sharpe ratio and minimum track record length, written from scratch
-- [ ] Calibration: how often "deflated Sharpe ratio ≥ 0.95" passes a strategy with no edge
+- [x] Calibration: how often "deflated Sharpe ratio ≥ 0.95" passes a strategy with no edge
 - [ ] A fair count of tries when the variants are near-copies of each other
 - [ ] Next-day trading costs in India: overnight delivery against intraday
 - [ ] A search over next-day rules on NSE stocks, checked once on later years
@@ -41,11 +41,35 @@ the same is repeated on 200 fresh families.
 - **0 of 200 may be too strict.** At 95% about 5% false passes are expected; whether the deflated check
   is calibrated, and what threshold gives 5%, is the next finding.
 
+### 2. "Deflated Sharpe ≥ 0.95" lets through 0–1 lucky winners in 400, not 20: about 0.77 is the real 95% check
+
+<a href="docs/img/calibration.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/calibration.png"><img src="docs/img/calibration.gif" alt="Share of no-edge searches whose best strategy passes, by kind of search: the deflated check at 0.95 almost never, the 95% quantile bar near 5% unless the tries are correlated" width="720"></picture></a>
+
+For each kind of search, 400 fresh families of no-edge strategies (756 trading days unless named; 100
+tries for the harder cases): fat tails, negative skew, autocorrelated returns, 1 or 10 years of results, and
+tries correlated with each other. In each family the best strategy is picked and checked. A fair 95% check
+passes it in about 20 of 400 (chance alone gives roughly 11 to 29). Beside the deflated check is a second
+bar: the Sharpe the best of N independent no-edge tries stays below 95% of the time,
+spread × Φ⁻¹(0.95^(1/N)). Power: one real strategy among 100, the rest no edge, fat tails, 2.9 years.
+
+- **The 0.95 check is far stricter than it says.** With independent tries the best no-edge strategy
+  passed in 0 or 1 of 400 families in every case, against the 20 a 95% check allows.
+- **A deflated Sharpe of about 0.77 is the real 95% level.** The value that lets 20 of 400 through ran from
+  0.724 to 0.795 across tries, tails, skew, autocorrelation and track length (median 0.773).
+- **The quantile bar gets close to 5% without simulating.** It was fooled 9 to 28 times in 400 in those
+  same cases.
+- **Being too strict hides real edges.** A real annual Sharpe of 2 was picked as the best in 314 of 400
+  families; the 0.95 check confirmed 72, the 0.773 level 208 and the quantile bar 204. At a real Sharpe of
+  1 it was picked in 98 and confirmed in 3, 21 and 20: three years is too short to find it among 100 tries.
+- **Correlated tries break both checks.** With tries correlated 0.5 and 0.9 the quantile bar was fooled 100
+  and 150 times in 400, the deflated check 8 and 10. Both read the luck bar from the spread of the tries'
+  Sharpes and count every try as a separate one; counting correlated tries is the next finding.
+
 ## Quick start
 
 ```bash
 uv sync
-uv run dsr report basics                # topics: basics
+uv run dsr report basics                # topics: basics, calibration
 uv run python scripts/build_site.py     # site/index.html from docs/data
 uv run pytest
 ```
@@ -57,7 +81,9 @@ nothing after 26 Nov 2025 is read from it.
 
 - `src/dsr/stats.py`: probabilistic and deflated Sharpe ratio, the luck bar (expected best of N), minimum
   track record length, annualising by calendar time.
-- `src/dsr/synth.py`: strategy families with a known true Sharpe, correlation and fat tails.
+- `src/dsr/synth.py`: strategy families with a known true Sharpe, correlation, fat tails, skew and
+  autocorrelation.
+- `src/dsr/calibrate.py`: repeated searches with a known answer; the 95% quantile bar.
 - `src/dsr/reports.py`, `plots.py`, `site.py`: report numbers and charts, chart style, the lab page.
 - Conventions: Sharpe ratios are daily inside the code and annualised by calendar time for display;
   kurtosis is the plain kind (normal = 3); the lab runs the same formulas and is checked against Python.

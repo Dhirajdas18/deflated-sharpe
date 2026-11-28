@@ -22,7 +22,7 @@ annual Sharpe ratios of all the variants tried. Kurtosis 3 and skew 0 are normal
 strategies usually have kurtosis well above 3.</p>
 <script>
 (() => {
-  const el = (id) => document.getElementById(id);
+  const el = (id) => document.getElementById(id), CAL = $cal;
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   // Normal CDF (erf, Abramowitz-Stegun 7.1.26, error < 1.5e-7) and quantile (Acklam, < 1.2e-9).
   const cdf = (z) => {
@@ -68,9 +68,10 @@ strategies usually have kurtosis well above 3.</p>
     el("d-bar").textContent = r.bar.toFixed(2);
     el("d-dsr").textContent = pct(r.dsr);
     el("d-trl").textContent = r.trl_years === null ? "never" : r.trl_years.toFixed(1);
-    el("d-status").textContent = r.dsr >= 0.95 ? "Passes the deflated check at 95%."
+    el("d-status").textContent = r.dsr >= CAL.threshold
+      ? `Passes the deflated check (at least ${CAL.threshold.toFixed(2)}, the level that lets a no-edge winner through 5% of the time).`
       : r.psr >= 0.95 ? "Passes the plain check but not the deflated one: the result is within what luck gives the best of these tries."
-      : "Passes neither check at 95%.";
+      : "Passes neither check.";
     const N = Array.from({ length: 61 }, (_, i) => Math.round(10 ** (i / 20)));
     const k = Math.sqrt(c.days);
     const line = { x: N, y: N.map((n) => emax(n, c.sd / k) * k), mode: "lines", name: "luck bar",
@@ -87,5 +88,19 @@ strategies usually have kurtosis well above 3.</p>
   for (const i of ids) el("d-" + i).addEventListener("input", draw);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);  // colours follow the theme
   draw();
+})();
+</script>
+<h3 id="fooled">How often each check is fooled</h3>
+<p class="note">How to read it: each row is a kind of search where no strategy has an edge. The numbers
+are the share of $reps fresh searches in which the best strategy still passed. A fair 95% check passes
+about 5%. The last column is the deflated Sharpe ratio that really lets 5% through.</p>
+<div class="table-scroll"><table class="data compact" id="c-table">
+<thead><tr><th scope="col">Search</th><th scope="col">Deflated ≥ 0.95</th><th scope="col">95% quantile bar</th><th scope="col">Deflated level for 5%</th></tr></thead>
+<tbody></tbody></table></div>
+<script>
+(() => {
+  const CAL = $cal;
+  document.querySelector("#c-table tbody").innerHTML = CAL.null.map((r) =>
+    `<tr><td>${r.case}</td><td>${(100 * r.false_pass).toFixed(1)}%</td><td>${(100 * r.qbar_false_pass).toFixed(1)}%</td><td>${r.threshold.toFixed(2)}</td></tr>`).join("");
 })();
 </script>

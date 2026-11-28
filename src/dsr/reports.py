@@ -110,4 +110,79 @@ def report_basics(out_dir: Path, n_strategies: int = 100, n_days: int = 756, fam
     return out
 
 
-REPORTS = {"basics": report_basics}
+CAL_TRIALS = (10, 100, 1000)  # N for the plain cases; the harder cases use the middle one
+
+
+def _cal_cases() -> list[tuple[str, int, int, dict]]:
+    lo, mid, hi = CAL_TRIALS
+    return [(f"{lo} tries", lo, 756, {}), (f"{mid} tries", mid, 756, {}),
+            (f"{hi} tries", hi, 756, {}),
+            ("fat tails (t, 5 df)", mid, 756, {"df": 5.0}),
+            ("negative skew", mid, 756, {"skew": True}),
+            ("autocorrelation +0.1", mid, 756, {"ar": 0.1}),
+            ("autocorrelation −0.1", mid, 756, {"ar": -0.1}),
+            ("1 year of results", mid, 250, {}), ("10 years of results", mid, 2520, {}),
+            ("tries correlated 0.5", mid, 756, {"rho": 0.5}),
+            ("tries correlated 0.9", mid, 756, {"rho": 0.9})]
+
+
+def calibration_chart(rows: list[dict], out_dir: Path) -> None:
+    """False-pass rate by case: DSR ≥ 0.95 against the quantile bar, with the 5% target."""
+    fig, ax = plt.subplots(figsize=(12, 6))
+    y = np.arange(len(rows))
+    series = (("false_pass", "deflated check ≥ 0.95", plots.SERIES[0]),
+              ("qbar_false_pass", "95% quantile bar", plots.SERIES[1]))
+    for k, (key, name, color) in enumerate(series):
+        ax.barh(y + (k - 0.5) * 0.38, [100 * r[key] for r in rows], height=0.34, color=color,
+                label=name)
+    ax.axvline(5, color=plots.TEXT, lw=1, ls="--")
+    ax.annotate("5% target", (5, -0.9), xytext=(4, 0), textcoords="offset points", fontsize=9,
+                color=plots.TEXT, va="center")
+    ax.set_yticks(y, [r["case"] for r in rows])
+    ax.invert_yaxis()
+    ax.set_xlabel("Families where the best no-edge strategy passes (%)")
+    ax.set_title("How often each check is fooled by the best of many no-edge strategies",
+                 loc="left")
+    ax.legend(loc="center right", frameon=False)
+    ax.grid(axis="y", visible=False)
+    plots.save(fig, out_dir, "calibration")
+
+
+def report_calibration(out_dir: Path, reps: int = 400) -> dict:
+    """False passes of the deflated check on families with no edge, the DSR threshold that really
+    gives 5%, the 95% quantile bar as an alternative, and how often each catches one real edge."""
+    from dsr.calibrate import simulate
+
+    null, out = [], {}
+    for i, (case, n, days, kw) in enumerate(_cal_cases()):
+        a = simulate(n, days, reps, seed=100 + i, **kw)
+        row = {"case": case, "tries": n, "days": days,
+               "false_pass": float((a.dsr >= 0.95).mean()),
+               "threshold": float(a.dsr.quantile(0.95)),
+               "qbar_false_pass": float(a.qbar_pass.mean())}
+        null.append(row)
+        out[f"{case}: fooled of {reps} at DSR ≥ 0.95 / quantile bar, DSR giving 5%"] = (
+            f"{(a.dsr >= 0.95).sum()} / {a.qbar_pass.sum()}, {row['threshold']:.3f}")
+    thr = float(np.median([r["threshold"] for r in null]))
+    out["median DSR threshold giving 5%"] = round(thr, 3)
+    power, mid = [], CAL_TRIALS[1]
+    idx = family(1, 756).index
+    for j, annual in enumerate((1.0, 2.0)):
+        a = simulate(mid, 756, reps, edge=annual / annualise(1.0, idx), seed=900 + j, df=5.0)
+        p = {"annual": annual, "caught_095": float((a.picked_real & (a.dsr >= 0.95)).mean()),
+             "caught_thr": float((a.picked_real & (a.dsr >= thr)).mean()),
+             "caught_qbar": float((a.picked_real & a.qbar_pass).mean()),
+             "picked": float(a.picked_real.mean())}
+        power.append(p)
+        out[f"one real edge, annual Sharpe {annual:g}, among {mid} (fat tails, 2.9 y): "
+            f"of {reps}: picked / caught at 0.95 / at median threshold / quantile bar"] = (
+            f"{a.picked_real.sum()} / {(a.picked_real & (a.dsr >= 0.95)).sum()} / "
+            f"{(a.picked_real & (a.dsr >= thr)).sum()} / {(a.picked_real & a.qbar_pass).sum()}")
+    calibration_chart(null, out_dir)
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / "calibration.json").write_text(json.dumps({"null": null, "power": power,
+                                                       "threshold": thr, "reps": reps}, indent=1))
+    return out
+
+
+REPORTS = {"basics": report_basics, "calibration": report_calibration}
