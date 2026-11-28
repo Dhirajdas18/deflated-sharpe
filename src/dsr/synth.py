@@ -14,9 +14,9 @@ def family(n_strategies: int, n_days: int, true_sr: float | np.ndarray = 0.0, rh
     `true_sr`: daily Sharpe ratio of each (one value or one per strategy). `rho`: correlation of
     every pair, through one shared factor. `groups`, `rho_group`: tries split into equal blocks
     that share one more factor each (near-copies of one idea). `df`: Student-t shocks with that
-    many degrees of freedom, scaled to unit variance (fat tails); None gives normal shocks. `ar`: shocks follow AR(1) with
-    this coefficient, still unit variance. `skew`: negatively skewed shocks, −(χ²₄ − 4)/√8
-    (skew −√2).
+    many degrees of freedom, scaled to unit variance (fat tails); None gives normal shocks. `ar`:
+    shocks follow AR(1) with this coefficient, still unit variance. `skew`: negatively skewed
+    shocks, −(χ²₄ − 4)/√8 (skew −√2).
     """
     if rho + rho_group > 1:
         raise ValueError("rho + rho_group must be at most 1")
