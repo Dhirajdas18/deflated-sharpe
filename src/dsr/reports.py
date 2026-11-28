@@ -413,7 +413,8 @@ def report_search(out_dir: Path) -> dict:
     s = search_summary(net, gross)
     out = {"pick zone": f"{PICK[0]} to {PICK[1]}, {len(net.dropna(how='all'))} signal days, "
                         f"₹{50_000:,} a day",
-           "variants positive after costs": f"{s['positive']} of {s['n_tries']}",
+           "variants positive before / after costs":
+               f"{sum(v > 0 for v in s['gross_all'].values())} / {s['positive']} of {s['n_tries']}",
            "best before costs: annual Sharpe before / after costs":
                f"{s['gross_best']}: {s['gross_best_sharpe']:.2f} / {s['gross_best_net']:.2f}",
            "winner after costs (annual Sharpe)": f"{s['winner']}: {s['sharpe']:.2f}",
