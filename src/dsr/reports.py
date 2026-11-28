@@ -185,4 +185,72 @@ def report_calibration(out_dir: Path, reps: int = 400) -> dict:
     return out
 
 
-REPORTS = {"basics": report_basics, "calibration": report_calibration}
+WAYS = {"raw_spread": "all tries, their spread", "raw": "all tries, standard error",
+        "participation": "eigenvalue count", "liji": "Li–Ji count", "clusters": "cluster count"}
+
+
+def _trial_cases(n: int) -> list[tuple[str, dict]]:
+    g = n // 10
+    return [("independent", {}), ("one idea, correlated 0.5", {"rho": 0.5}),
+            ("one idea, correlated 0.9", {"rho": 0.9}),
+            (f"10 ideas × {g} near-copies (0.9)", {"groups": 10, "rho_group": 0.9}),
+            (f"20 ideas × {n // 20} variants (0.7)", {"groups": 20, "rho_group": 0.7}),
+            (f"10 ideas × {g} near-copies, fat tails", {"groups": 10, "rho_group": 0.9, "df": 5.0})]
+
+
+def trials_chart(rows: list[dict], out_dir: Path) -> None:
+    """Fooled of `reps` per case and way of counting, with the 5% target."""
+    fig, ax = plt.subplots(figsize=(12, 6.4))
+    y = np.arange(len(rows))
+    w = 0.16
+    for k, (way, name) in enumerate(WAYS.items()):
+        ax.barh(y + (k - 2) * w, [100 * r[f"pass_{way}"] for r in rows], height=w * 0.9,
+                color=plots.SERIES[k], label=name)
+    ax.axvline(5, color=plots.TEXT, lw=1, ls="--")
+    ax.annotate("5% target", (5, -0.6), xytext=(4, 0), textcoords="offset points", fontsize=9,
+                color=plots.TEXT, va="center")
+    ax.set_yticks(y, [r["case"] for r in rows])
+    ax.invert_yaxis()
+    ax.set_xlabel("Searches where the best no-edge strategy passes the 95% quantile bar (%)")
+    ax.set_title("Counting near-copies: which count of tries keeps a 95% check honest", loc="left")
+    ax.legend(loc="lower right", frameon=False)
+    ax.grid(axis="y", visible=False)
+    plots.save(fig, out_dir, "trials")
+
+
+def report_trials(out_dir: Path, reps: int = 400, n_trials: int = 100) -> dict:
+    """The 95% quantile bar with five ways to count tries and set the spread, on searches with no
+    edge and correlated variants; then power with one real strategy among near-copies."""
+    from dsr.calibrate import COUNTS, simulate_counts
+
+    null, out = [], {}
+    for i, (case, kw) in enumerate(_trial_cases(n_trials)):
+        a = simulate_counts(n_trials, 756, reps, seed=300 + i, **kw)
+        row = {"case": case} | {f"pass_{w}": float(a[f"pass_{w}"].mean()) for w in COUNTS} | {
+            f"n_{w}": float(a[f"n_{w}"].median()) for w in COUNTS}
+        null.append(row)
+        out[f"{case}: fooled of {reps} ({', '.join(WAYS[w] for w in COUNTS)})"] = " / ".join(
+            str(int(a[f"pass_{w}"].sum())) for w in COUNTS)
+        out[f"{case}: median count of tries"] = " / ".join(
+            f"{row[f'n_{w}']:.0f}" for w in COUNTS)
+    idx = family(1, 756).index
+    power = []
+    for j, annual in enumerate((1.0, 2.0)):
+        # 10 ideas × near-copies; the first idea's copies all carry the edge
+        a = simulate_counts(n_trials, 756, reps, edge=annual / annualise(1.0, idx), seed=950 + j,
+                            edge_cols=n_trials // 10, groups=10, rho_group=0.9, df=5.0)
+        p = {"annual": annual, "picked": float(a.picked_real.mean())} | {
+            f"caught_{w}": float((a.picked_real & a[f"pass_{w}"]).mean()) for w in COUNTS}
+        power.append(p)
+        out[f"one real idea, annual Sharpe {annual:g}, among 10 ideas × {n_trials // 10} "
+            f"near-copies (fat tails, 2.9 y), of {reps}: picked; confirmed per way"] = (
+            f"{a.picked_real.sum()}; " + " / ".join(
+                str(int((a.picked_real & a[f"pass_{w}"]).sum())) for w in COUNTS))
+    trials_chart(null, out_dir)
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / "trials.json").write_text(json.dumps({"null": null, "power": power, "ways": WAYS,
+                                                  "reps": reps}, indent=1))
+    return out
+
+
+REPORTS = {"basics": report_basics, "calibration": report_calibration, "trials": report_trials}

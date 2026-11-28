@@ -104,3 +104,17 @@ about 5%. The last column is the deflated Sharpe ratio that really lets 5% throu
     `<tr><td>${r.case}</td><td>${(100 * r.false_pass).toFixed(1)}%</td><td>${(100 * r.qbar_false_pass).toFixed(1)}%</td><td>${r.threshold.toFixed(2)}</td></tr>`).join("");
 })();
 </script>
+<h3 id="copies">Counting near-copies</h3>
+<p class="note">How to read it: the same no-edge searches, but the tries are correlated, as when one
+idea is tried with many settings. Each column is a way to set the luck bar: how many tries to count, and
+whether its spread comes from the tries' own Sharpes or from the best one's standard error. A fair
+check is fooled about 5% of the time.</p>
+<div class="table-scroll"><table class="data" id="t-table"><thead></thead><tbody></tbody></table></div>
+<script>
+(() => {
+  const T = $trials, ways = Object.keys(T.ways);
+  document.querySelector("#t-table thead").innerHTML = `<tr><th scope="col">Search</th>${ways.map((w) => `<th scope="col">${T.ways[w]}</th>`).join("")}</tr>`;
+  document.querySelector("#t-table tbody").innerHTML = T.null.map((r) =>
+    `<tr><td>${r.case}</td>${ways.map((w) => `<td>${(100 * r["pass_" + w]).toFixed(1)}%</td>`).join("")}</tr>`).join("");
+})();
+</script>

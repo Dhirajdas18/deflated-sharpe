@@ -1,0 +1,110 @@
+{
+ "null": [
+  {
+   "case": "independent",
+   "pass_raw_spread": 0.0475,
+   "pass_raw": 0.055,
+   "pass_participation": 0.065,
+   "pass_liji": 0.055,
+   "pass_clusters": 0.055,
+   "n_raw_spread": 100.0,
+   "n_raw": 100.0,
+   "n_participation": 88.40632864298166,
+   "n_liji": 100.0,
+   "n_clusters": 100.0
+  },
+  {
+   "case": "one idea, correlated 0.5",
+   "pass_raw_spread": 0.235,
+   "pass_raw": 0.025,
+   "pass_participation": 0.2575,
+   "pass_liji": 0.0425,
+   "pass_clusters": 0.1425,
+   "n_raw_spread": 100.0,
+   "n_raw": 100.0,
+   "n_participation": 3.876005307676583,
+   "n_liji": 50.999999999999986,
+   "n_clusters": 15.0
+  },
+  {
+   "case": "one idea, correlated 0.9",
+   "pass_raw_spread": 0.445,
+   "pass_raw": 0.005,
+   "pass_participation": 0.2125,
+   "pass_liji": 0.0425,
+   "pass_clusters": 0.2125,
+   "n_raw_spread": 100.0,
+   "n_raw": 100.0,
+   "n_participation": 1.23006612335266,
+   "n_liji": 11.00000000000002,
+   "n_clusters": 1.0
+  },
+  {
+   "case": "10 ideas \u00d7 10 near-copies (0.9)",
+   "pass_raw_spread": 0.015,
+   "pass_raw": 0.01,
+   "pass_participation": 0.0925,
+   "pass_liji": 0.04,
+   "pass_clusters": 0.1125,
+   "n_raw_spread": 100.0,
+   "n_raw": 100.0,
+   "n_participation": 11.892010074520192,
+   "n_liji": 23.999999999999993,
+   "n_clusters": 10.0
+  },
+  {
+   "case": "20 ideas \u00d7 5 variants (0.7)",
+   "pass_raw_spread": 0.05,
+   "pass_raw": 0.045,
+   "pass_participation": 0.1175,
+   "pass_liji": 0.08,
+   "pass_clusters": 0.17,
+   "n_raw_spread": 100.0,
+   "n_raw": 100.0,
+   "n_participation": 32.418368371293425,
+   "n_liji": 53.000000000000014,
+   "n_clusters": 20.0
+  },
+  {
+   "case": "10 ideas \u00d7 10 near-copies, fat tails",
+   "pass_raw_spread": 0.0275,
+   "pass_raw": 0.015,
+   "pass_participation": 0.14,
+   "pass_liji": 0.09,
+   "pass_clusters": 0.155,
+   "n_raw_spread": 100.0,
+   "n_raw": 100.0,
+   "n_participation": 11.908116672819382,
+   "n_liji": 23.999999999999993,
+   "n_clusters": 10.0
+  }
+ ],
+ "power": [
+  {
+   "annual": 1.0,
+   "picked": 0.605,
+   "caught_raw_spread": 0.0325,
+   "caught_raw": 0.13,
+   "caught_participation": 0.3125,
+   "caught_liji": 0.25,
+   "caught_clusters": 0.3275
+  },
+  {
+   "annual": 2.0,
+   "picked": 0.9575,
+   "caught_raw_spread": 0.1175,
+   "caught_raw": 0.715,
+   "caught_participation": 0.875,
+   "caught_liji": 0.835,
+   "caught_clusters": 0.885
+  }
+ ],
+ "ways": {
+  "raw_spread": "all tries, their spread",
+  "raw": "all tries, standard error",
+  "participation": "eigenvalue count",
+  "liji": "Li\u2013Ji count",
+  "clusters": "cluster count"
+ },
+ "reps": 400
+}

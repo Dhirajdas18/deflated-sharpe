@@ -25,6 +25,9 @@ def lab_section(d: dict) -> str:
     cal = d["cal"]
     lab = LAB.replace("$cal", json.dumps({k: cal[k] for k in ("null", "threshold")},
                                          separators=(",", ":")))
+    t = d["trials"]
+    lab = lab.replace("$trials", json.dumps({k: t[k] for k in ("null", "ways")},
+                                            separators=(",", ":")))
     return lab.replace("$reps", f"{cal['reps']:,}")
 
 

@@ -26,3 +26,13 @@ def test_simulate_null_qbar_near_5pct():
 def test_simulate_edge_picks_column_0():
     a = simulate(10, 2000, reps=20, edge=0.15, seed=3)
     assert a.picked_real.mean() > 0.9
+
+
+def test_simulate_counts_columns_and_copies():
+    from dsr.calibrate import COUNTS, simulate_counts
+
+    a = simulate_counts(20, 300, reps=5, seed=1, rho=0.9)
+    assert set(a.columns) >= {f"pass_{k}" for k in COUNTS} | {f"n_{k}" for k in COUNTS}
+    assert (a["n_raw"] == 20).all()
+    assert (a["n_clusters"] == 1).all()  # one idea copied 20 times
+    assert a.equals(simulate_counts(20, 300, reps=5, seed=1, rho=0.9))

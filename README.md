@@ -14,7 +14,7 @@ enter a Sharpe ratio, a track record and the number of variants tried, and see w
 
 - [x] Probabilistic and deflated Sharpe ratio and minimum track record length, written from scratch
 - [x] Calibration: how often "deflated Sharpe ratio ≥ 0.95" passes a strategy with no edge
-- [ ] A fair count of tries when the variants are near-copies of each other
+- [x] A fair count of tries when the variants are near-copies of each other
 - [ ] Next-day trading costs in India: overnight delivery against intraday
 - [ ] A search over next-day rules on NSE stocks, checked once on later years
 - [ ] How many days of paper results a next-day rule needs before it can be believed
@@ -65,11 +65,32 @@ spread × Φ⁻¹(0.95^(1/N)). Power: one real strategy among 100, the rest no e
   and 150 times in 400, the deflated check 8 and 10. Both read the luck bar from the spread of the tries'
   Sharpes and count every try as a separate one; counting correlated tries is the next finding.
 
+### 3. Near-copy tries: count them all, but measure luck with the best one's standard error
+
+<a href="docs/img/trials.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/trials.png"><img src="docs/img/trials.gif" alt="Share of no-edge searches fooled by the 95% quantile bar for five ways to count tries, across independent, one-idea and grouped searches" width="720"></picture></a>
+
+Same test as finding 2, now with correlated tries: 100 tries, 756 trading days, 400 searches per case.
+The tries are one idea correlated 0.5 or 0.9, or groups of near-copies (10 ideas × 10 copies correlated
+0.9, 20 × 5 at 0.7, and the 10 × 10 case with fat tails). The 95% quantile bar needs a count of tries and a
+spread. Five ways to set them are tested: all tries with the spread of their Sharpes (finding 2); all tries
+with the standard error of the best one's Sharpe; and three smaller counts from the tries' correlations
+(eigenvalue participation, Li–Ji, clusters above 0.5), each with that standard error. Power: one real idea
+(all 10 of its copies carry the edge) among 10 ideas, fat tails.
+
+- **The tries' own spread fails when they share a move.** With one idea correlated 0.9 the best passed in
+  178 of 400 searches (target 20). Changing only the spread to the best one's standard error: 2 of 400.
+- **All tries with the standard error never went above 22 of 400.** It is the only way that stayed near or
+  below 5% in every case (2 to 22).
+- **Smaller counts buy power but are fooled more.** The eigenvalue and cluster counts were fooled up to
+  103 and 85 times in 400; Li–Ji up to 36 (fat tails, grouped).
+- **Even so, the honest way catches most real Sharpe-2 ideas.** A real idea of annual Sharpe 2 was picked
+  in 383 of 400 searches and confirmed in 286 (Li–Ji 334, clusters 354); at Sharpe 1, 52 of 242 picked.
+
 ## Quick start
 
 ```bash
 uv sync
-uv run dsr report basics                # topics: basics, calibration
+uv run dsr report basics                # topics: basics, calibration, trials
 uv run python scripts/build_site.py     # site/index.html from docs/data
 uv run pytest
 ```
@@ -84,6 +105,8 @@ nothing after 26 Nov 2025 is read from it.
 - `src/dsr/synth.py`: strategy families with a known true Sharpe, correlation, fat tails, skew and
   autocorrelation.
 - `src/dsr/calibrate.py`: repeated searches with a known answer; the 95% quantile bar.
+- `src/dsr/trials.py`: effective number of tries (eigenvalue participation, Li–Ji, clusters) and the
+  standard error of a Sharpe ratio.
 - `src/dsr/reports.py`, `plots.py`, `site.py`: report numbers and charts, chart style, the lab page.
 - Conventions: Sharpe ratios are daily inside the code and annualised by calendar time for display;
   kurtosis is the plain kind (normal = 3); the lab runs the same formulas and is checked against Python.

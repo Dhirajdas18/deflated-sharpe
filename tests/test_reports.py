@@ -20,3 +20,11 @@ def test_report_calibration_runs(tmp_path, monkeypatch):
     assert {"case", "false_pass", "threshold", "qbar_false_pass"} <= set(d["null"][0])
     assert d["power"] and out
     assert (tmp_path / "calibration.png").exists()
+
+
+def test_report_trials_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(r, "DATA", tmp_path)
+    out = r.report_trials(tmp_path, reps=10, n_trials=20)
+    d = json.loads((tmp_path / "trials.json").read_text())
+    assert d["null"] and d["power"] and out
+    assert (tmp_path / "trials.png").exists()
