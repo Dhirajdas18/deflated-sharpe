@@ -38,10 +38,14 @@ def _z(sr: float, n: int, g3: float, g4: float, sr_star: float) -> float:
     return (sr - sr_star) * math.sqrt(n - 1) / math.sqrt(v)
 
 
+def psr_moments(sr: float, n: int, g3: float, g4: float, sr_star: float = 0.0) -> float:
+    """PSR from a Sharpe ratio, return count, skew and kurtosis."""
+    return N.cdf(_z(sr, n, g3, g4, sr_star))
+
+
 def psr(r, sr_star: float = 0.0) -> float:
     """Probability the true Sharpe ratio is above `sr_star`, allowing for skew and fat tails."""
-    sr, n, g3, g4 = moments(r)
-    return N.cdf(_z(sr, n, g3, g4, sr_star))
+    return psr_moments(*moments(r), sr_star)
 
 
 def expected_max(n_trials: int, sd: float) -> float:
@@ -63,6 +67,12 @@ def dsr(r, trial_srs) -> float:
 def min_trl(r, sr_star: float = 0.0, alpha: float = 0.05) -> float:
     """Returns needed before PSR(sr_star) reaches 1 - alpha at this Sharpe, skew and kurtosis."""
     sr, _, g3, g4 = moments(r)
+    return min_trl_moments(sr, g3, g4, sr_star, alpha)
+
+
+def min_trl_moments(sr: float, g3: float, g4: float, sr_star: float = 0.0,
+                    alpha: float = 0.05) -> float:
+    """minTRL from a Sharpe ratio, skew and kurtosis."""
     if sr <= sr_star:
         return math.inf
     v = 1 - g3 * sr + (g4 - 1) / 4 * sr**2

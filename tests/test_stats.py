@@ -5,7 +5,16 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from dsr.stats import annualise, dsr, expected_max, min_trl, moments, psr
+from dsr.stats import (
+    annualise,
+    dsr,
+    expected_max,
+    min_trl,
+    min_trl_moments,
+    moments,
+    psr,
+    psr_moments,
+)
 
 N = NormalDist()
 
@@ -81,3 +90,10 @@ def test_annualise_calendar():
     short = idx.delete(range(100, 110))
     assert (short[-1] - short[0]).days == (idx[-1] - idx[0]).days
     assert annualise(0.05, short) == pytest.approx(0.05 * math.sqrt(len(short) / years))
+
+
+def test_moment_forms_match_series_forms():
+    r = series(6, mu=0.001)
+    sr, n, g3, g4 = moments(r)
+    assert psr_moments(sr, n, g3, g4, 0.01) == psr(r, 0.01)
+    assert min_trl_moments(sr, g3, g4) == min_trl(r)
