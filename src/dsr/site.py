@@ -50,12 +50,13 @@ their Sharpes (Bailey and López de Prado).</li>
 <li>Deflated check: the same chance, but against the luck bar instead of 0.</li>
 <li>Years needed (minimum track record length): how long the results must run before the deflated
 check passes at 95%, if the Sharpe ratio stays where it is.</li>
-<li>What to use: <code>dsr gate returns.csv</code> passes the best of a search only if its Sharpe beats
-its own standard error × Φ⁻¹(0.95^(1/N)), counting every variant tried, with returns taken after costs.
-Paper-trade for a length set in advance and look once, or check monthly with the 5% shared across the
-looks.</li>
-<li>The calculator above uses the variants’ own spread, as the published formula does; with near-copy
-variants that spread is too small (finding 3), so use <code>dsr gate</code> on the returns instead.</li>
+<li>What to use: <code>dsr gate returns.csv</code> passes the best of a search only if its Sharpe
+beats its own standard error × Φ⁻¹(0.95^(1/N)), counting every variant tried, with returns taken
+after costs. Paper-trade for a length set in advance and look once, or check monthly with the 5%
+shared across the looks.</li>
+<li>The calculator above uses the variants’ own spread, as the published formula does; with
+near-copy variants that spread is too small (finding 3), so use <code>dsr gate</code> on the
+returns instead.</li>
 </ul>"""
 
 
