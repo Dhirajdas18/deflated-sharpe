@@ -16,6 +16,7 @@ ICON = (
     "%3C/svg%3E"
 )
 HERE = Path(__file__).parent
+CHARTS = (HERE / "charts.js").read_text(encoding="utf-8")
 LAB = (HERE / "lab.html").read_text(encoding="utf-8")
 PAGE = Template((HERE / "page.html").read_text(encoding="utf-8"))
 REPO = "https://github.com/Dhirajdas18/deflated-sharpe"
@@ -37,7 +38,17 @@ def lab_section(d: dict) -> str:
     lab = lab.replace("$bar", f"{sr['bar']:.2f}")
     lab = lab.replace("$paper", json.dumps({k: d["paper"][k] for k in ("years", "rules")},
                                            separators=(",", ":")))
-    return lab.replace("$reps", f"{cal['reps']:,}")
+    return lab.replace("$reps", f"{cal['reps']:,}") + charts_js(d)
+
+
+def charts_js(d: dict) -> str:
+    """The results charts (charts.js), drawn in the browser from the saved numbers."""
+    sr = d["search"]
+    data = {"cal": d["cal"]["null"], "trials": d["trials"]["null"], "ways": d["trials"]["ways"],
+            "costs": d["costs"]["rows"], "paper": d["paper"]["years"],
+            "search": {"top10": sr["top10"], "checks": sr["checks"], "bar": sr["bar"]}}
+    return ('<script id="dsr-charts" type="application/json">' + json.dumps(data) + "</script>\n"
+            "<script>\n" + CHARTS + "</script>")
 
 
 def method_section(_: dict) -> str:

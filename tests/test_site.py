@@ -26,6 +26,8 @@ def test_site_builds():
     assert "Paper trading: when to believe it" in html and "$paper" not in html
     assert not re.search(r"\$[a-z_]+\b", html.split("<script")[0])  # every placeholder filled
     assert "quant-lab" not in html.lower()
+    for div in ("c-fooled", "c-copies", "c-costs", "c-search", "c-paper"):
+        assert f'id="{div}" class="sim-chart' in html
 
 
 def test_lab_formulas_match_python_in_node(tmp_path):
@@ -49,3 +51,35 @@ def test_lab_formulas_match_python_in_node(tmp_path):
         assert (g["trl_years"] is None) == (c["trl_years"] is None)
         if c["trl_years"] is not None:
             assert abs(g["trl_years"] - c["trl_years"]) < 1e-6 * max(1, c["trl_years"])
+
+
+def test_charts_draw_in_node(tmp_path):
+    """charts.js runs on the saved numbers: five charts, every plotted value finite."""
+    import shutil
+    import subprocess
+
+    import pytest
+
+    if not shutil.which("node"):
+        pytest.skip("node not installed")
+    html = build_html(_data())
+    data = re.search(r'<script id="dsr-charts" type="application/json">(.*?)</script>', html,
+                     re.S).group(1)
+    f = tmp_path / "charts.js"
+    f.write_text(
+        "const calls = {};\n"
+        "globalThis.document = { getElementById: () => ({ clientHeight: 380,"
+        " textContent: " + json.dumps(data) + " }),"
+        " documentElement: {} };\n"
+        "globalThis.getComputedStyle = () => ({ getPropertyValue: () => '#000' });\n"
+        "globalThis.matchMedia = () => ({ addEventListener() {} });\n"
+        "globalThis.Plotly = { react: (id, traces) => { calls[id] = traces; } };\n"
+        + (Path("src/dsr/charts.js").read_text())
+        + "\nconsole.log(JSON.stringify(calls));")
+    calls = json.loads(subprocess.run(["node", str(f)], capture_output=True, text=True,
+                                      check=True).stdout)
+    assert set(calls) == {"c-fooled", "c-copies", "c-costs", "c-search", "c-paper"}
+    for traces in calls.values():
+        for t in traces:
+            vals = t["y"] if t.get("orientation") != "h" else t["x"]
+            assert vals and all(isinstance(v, (int, float)) for v in vals)

@@ -164,6 +164,8 @@ the plain Sharpe check at or above its threshold.
 
 ### 7. What to use: `dsr gate`, the check before trusting the best of a search
 
+<a href="docs/img/verdict.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/verdict.png"><img src="docs/img/verdict.gif" alt="dsr gate on 400 searches per case: no edge passed 19 and 14 of 400 against a 5% target of 20; a real Sharpe-2 edge confirmed in 300 and 209 of 400" width="720"></picture></a>
+
 ```bash
 uv run dsr gate returns.csv            # first column dates, then one column of daily returns after costs per variant
 ```

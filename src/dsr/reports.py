@@ -565,6 +565,35 @@ def _search_returns():
     return variant_returns(wide(load(PICK[1])), *PICK).dropna(how="all")
 
 
+def verdict_chart(res: dict, edge: dict, reps: int, out_dir: Path) -> None:
+    """`dsr gate` passes of `reps` per known case: no-edge passes against the 5% target, and how
+    often the real edge is the one confirmed."""
+    fig, ax = plt.subplots(figsize=(12, 4.2))
+    cases = list(edge)
+    y = np.arange(len(cases))
+    v = [res[c]["real"] if edge[c] else res[c]["pass"] for c in cases]
+    ax.barh(y, v, height=0.55, color=[plots.SERIES[0] if edge[c] else plots.SERIES[1]
+                                      for c in cases])
+    for k, x in enumerate(v):
+        # labels start clear of the 5% line
+        ax.annotate(f"{x} of {reps}", (max(x, 0.05 * reps), k), xytext=(6, 0),
+                    textcoords="offset points",
+                    fontsize=10, color=plots.TEXT, va="center")
+    ax.axvline(0.05 * reps, color=plots.TEXT, lw=1, ls="--")
+    ax.annotate(f"5% target ({0.05 * reps:.0f} of {reps})", (0.05 * reps, -0.4),
+                xytext=(4, 0), textcoords="offset points", fontsize=9, color=plots.TEXT,
+                va="center")
+    ax.set_yticks(y, [c + (": real one confirmed" if edge[c] else ": passed")
+                      for c in cases])
+    ax.invert_yaxis()
+    ax.set_xlim(0, reps)
+    ax.set_xlabel(f"Searches out of {reps} (100 tries, fat tails, 756 trading days)")
+    ax.set_title("dsr gate: no-edge searches pass near 5%, real edges are mostly confirmed",
+                 loc="left")
+    ax.grid(axis="y", visible=False)
+    plots.save(fig, out_dir, "verdict")
+
+
 def report_verdict(out_dir: Path, reps: int = 400) -> dict:
     """`dsr gate` on cases with a known answer, then on the 136 next-day rules (2014-2019)."""
     from dsr.gate import gate
@@ -587,6 +616,7 @@ def report_verdict(out_dir: Path, reps: int = 400) -> dict:
         res[case] = {"pass": passed, "real": real}
         out[f"dsr gate, {case}, fat tails, 756 days: passed of {reps}"
             + (" (the real one)" if annual else "")] = real if annual else passed
+    verdict_chart(res, {c: a > 0 for c, (_, a, _) in cases.items()}, reps, out_dir)
     g = gate(_search_returns())
     res["search"] = {k: v for k, v in g.items() if k != "pass"} | {"pass": g["pass"]}
     out["dsr gate on the 136 next-day rules, 2014-2019"] = (

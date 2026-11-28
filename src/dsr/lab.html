@@ -104,6 +104,7 @@ about 5%. The last column is the deflated Sharpe ratio that really lets 5% throu
 <div class="table-scroll"><table class="data compact" id="c-table">
 <thead><tr><th scope="col">Search</th><th scope="col">Deflated ≥ 0.95</th><th scope="col">95% quantile bar</th><th scope="col">Deflated level for 5%</th></tr></thead>
 <tbody></tbody></table></div>
+<div id="c-fooled" class="sim-chart tall" role="img" aria-label="Share of no-edge searches whose best strategy passes, by kind of search: deflated check at 0.95 against the 95% quantile bar, with the 5% target"></div>
 <script>
 (() => {
   const CAL = $cal;
@@ -117,6 +118,7 @@ idea is tried with many settings. Each column is a way to set the luck bar: how 
 whether its spread comes from the tries' own Sharpes or from the best one's standard error. A fair
 check is fooled about 5% of the time.</p>
 <div class="table-scroll"><table class="data" id="t-table"><thead></thead><tbody></tbody></table></div>
+<div id="c-copies" class="sim-chart tall" role="img" aria-label="Share of no-edge searches fooled for five ways to set the luck bar, by kind of search, with the 5% target"></div>
 <script>
 (() => {
   const T = $trials, ways = Object.keys(T.ways);
@@ -134,6 +136,7 @@ level.</p>
 <div class="table-scroll"><table class="data" id="k-table">
 <thead><tr><th scope="col">Amount</th><th scope="col">Style</th><th scope="col">One round trip</th><th scope="col">A year</th><th scope="col">Sharpe to break even</th><th scope="col">Stocks priced above the amount</th></tr></thead>
 <tbody></tbody></table></div>
+<div id="c-costs" class="sim-chart" role="img" aria-label="Cost of one next-day round trip by amount, overnight against intraday"></div>
 <script>
 (() => {
   const K = $costs;
@@ -149,6 +152,7 @@ Sharpe is per year, against the top-200 basket traded the same way, after Zerodh
 <div class="table-scroll"><table class="data" id="s-table">
 <thead><tr><th scope="col">Rule</th><th scope="col">2014–2019</th><th scope="col">2020–2022</th><th scope="col">2023–2025</th></tr></thead>
 <tbody></tbody></table></div>
+<div id="c-search" class="sim-chart tall" role="img" aria-label="Annual Sharpe after costs of the ten best next-day rules on 2014-2019, 2020-2022 and 2023-2025, with the luck bar"></div>
 <script>
 (() => {
   const S = $search, labels = Object.keys(S.checks || {});
@@ -165,6 +169,7 @@ and how often each checking habit ends up trusting them.</p>
 <thead><tr><th scope="col">Annual Sharpe</th><th scope="col">Years, 1 rule</th><th scope="col">Years, best of 136</th></tr></thead>
 <tbody></tbody></table></div>
 <div class="table-scroll"><table class="data" id="h-table"><thead></thead><tbody></tbody></table></div>
+<div id="c-paper" class="sim-chart short" role="img" aria-label="Years of results a next-day rule needs by annual Sharpe, for one rule and for the best of 136"></div>
 <script>
 (() => {
   const P = $paper;
