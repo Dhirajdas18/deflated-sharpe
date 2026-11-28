@@ -430,10 +430,11 @@ def report_search(out_dir: Path) -> dict:
             names = list(s["net_all"])
             pick = np.array([s["net_all"][n] for n in names])
             later = np.array([c["sharpe"][n] for n in names])
-            rho = float(pd.Series(pick).corr(pd.Series(later), method="spearman"))
+            rho = float(pd.Series(pick).rank().corr(pd.Series(later).rank()))  # Spearman
             win = s["winner"]
             held = c["mean"][win] > 0
             s["checks"][label] = {"held": held, "sharpe": c["sharpe"][win], "rho": rho,
+                                  "top10_sharpe": [c["sharpe"][n] for n in top],
                                   "top10_positive": sum(c["mean"][n] > 0 for n in top),
                                   "positive": sum(v > 0 for v in c["mean"].values())}
             out[f"check {label} ({c['days']} days): winner held up; its annual Sharpe"] = (

@@ -16,7 +16,7 @@ enter a Sharpe ratio, a track record and the number of variants tried, and see w
 - [x] Calibration: how often "deflated Sharpe ratio ≥ 0.95" passes a strategy with no edge
 - [x] A fair count of tries when the variants are near-copies of each other
 - [x] Next-day trading costs in India: overnight delivery against intraday
-- [ ] A search over next-day rules on NSE stocks, checked once on later years
+- [x] A search over next-day rules on NSE stocks, checked once on later years
 - [ ] How many days of paper results a next-day rule needs before it can be believed
 - [ ] What to use: one check to run before trusting any short-term rule
 
@@ -110,11 +110,34 @@ stocks against the equal-weight top-200 basket is measured on 2014-2019 (246 tra
 - **₹1,000 limits what can be bought.** On 23.8% of stock-days in the top 200 one share cost more than
   ₹1,000.
 
+### 5. 136 next-day rules: 38 beat the market before costs, 1 after; it failed the luck bar and later faded
+
+<a href="docs/img/search.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/search.png"><img src="docs/img/search.gif" alt="Annual Sharpe of 136 next-day rules on 2014-2019, before costs up to 2.03, after costs all but one below zero, against a luck bar of 1.38" width="720"></picture></a>
+
+136 next-day rules on the point-in-time top 200, 2014-2019: 17 signals known at the close (past return over 1
+to 250 days, opening gap, volume and delivery % against their recent average, distance from the 52-week
+high, day range, close location), each with both signs, the top 5 or 10 stocks, traded intraday or overnight
+with ₹50,000. Each rule's daily return is measured against the equal-weight top-200 basket traded the same
+way, after finding 4's costs; intraday pays a round trip every day, overnight only for picks that change.
+The winner and the pass test were [written down and pushed](runs/preregistration.md) before any later data
+was read; the two later windows were then read once.
+
+- **Costs turn the search around.** 38 of 136 rules beat the basket before costs and 1 after. The best
+  before costs (low-range stocks, top 10, intraday) went from an annual Sharpe of 2.03 to −2.51.
+- **The survivor did not clear the luck bar.** 12-month winners, top 5, held overnight: annual Sharpe 0.20
+  after costs, against a luck bar of 1.38 for 136 tries. Deflated Sharpe ratio 0.000.
+- **It held up in 2020-2022, then faded.** Annual Sharpe 0.75 in 2020-2022 (745 days), −0.37 in 2023 –
+  Nov 2025 (714 days). By the pre-registered test it held up once, failed once.
+- **The order of the rules repeated, the profits did not.** Rank correlation of the 136 Sharpes with the
+  pick zone: 0.83 and 0.85. Rules positive after costs: 6 of 136 in 2020-2022, 1 of 136 in 2023-2025.
+- **Caveat.** 2023-2025 had been looked at in earlier work for other questions; the 2020-2022 window had not
+  been used for next-day rules.
+
 ## Quick start
 
 ```bash
 uv sync
-uv run dsr report basics                # topics: basics, calibration, trials, costs
+uv run dsr report basics                # topics: basics, calibration, trials, costs, search
 uv run python scripts/build_site.py     # site/index.html from docs/data
 uv run pytest
 ```
@@ -133,12 +156,14 @@ Findings 1-3 need no data. Later findings read a local NSE bhavcopy archive with
 - `src/dsr/costs.py`: Zerodha round-trip costs, delivery and intraday, dated.
 - `src/dsr/data.py`, `nextday.py`: the lake reader (stops at 26 Nov 2025) and next-day returns of the
   point-in-time top 200.
+- `src/dsr/rules.py`: 17 next-day signals, 136 variants, daily net excess return of each.
 - `src/dsr/trials.py`: effective number of tries (eigenvalue participation, Li–Ji, clusters) and the
   standard error of a Sharpe ratio.
 - `src/dsr/reports.py`, `plots.py`, `site.py`: report numbers and charts, chart style, the lab page.
 - Conventions: Sharpe ratios are daily inside the code and annualised by calendar time for display;
   kurtosis is the plain kind (normal = 3); the lab runs the same formulas and is checked against Python.
-- Data: NSE daily bhavcopy archive, local only (from finding 4); rules are chosen on 2014-2019.
+- Data: NSE daily bhavcopy archive, local only (from finding 4); rules are chosen on 2014-2019 and
+  checked once on 2020-2022 and 2023 – Nov 2025 (`runs/check.json`, `dsr report check` refuses to rerun).
 - Charts: every chart is a PNG plus an animated GIF made by `dsr report`.
 
 Research only, not investment advice. MIT licence.

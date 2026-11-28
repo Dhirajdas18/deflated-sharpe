@@ -134,3 +134,18 @@ level.</p>
     `<tr><td>${r.capital} in ${r.k}</td><td>${r.style === "delivery" ? "overnight" : "intraday"}</td><td>${(100 * r.round_trip).toFixed(2)}%</td><td>${(100 * r.yearly).toFixed(0)}%</td><td>${r.breakeven_sharpe.toFixed(1)}</td><td>${(100 * r.unaffordable).toFixed(1)}%</td></tr>`).join("");
 })();
 </script>
+<h3 id="search">136 next-day rules, before and after</h3>
+<p class="note">How to read it: the ten rules with the best Sharpe after costs on 2014–2019, then the same
+rules on 2020–2022 and 2023–Nov 2025 (checked once, after the rules and the pass test were written down).
+Sharpe is per year, against the top-200 basket traded the same way, after Zerodha charges and slippage, with
+₹50,000 a day. The first rule was the pick; it failed the luck bar ($bar) before any check.</p>
+<div class="table-scroll"><table class="data" id="s-table">
+<thead><tr><th scope="col">Rule</th><th scope="col">2014–2019</th><th scope="col">2020–2022</th><th scope="col">2023–2025</th></tr></thead>
+<tbody></tbody></table></div>
+<script>
+(() => {
+  const S = $search, labels = Object.keys(S.checks || {});
+  document.querySelector("#s-table tbody").innerHTML = S.top10.map(([n, v], i) =>
+    `<tr${i === 0 ? ' class="pick"' : ""}><td>${n}</td><td>${v.toFixed(2)}</td>${labels.map((l) => `<td>${S.checks[l].top10_sharpe[i].toFixed(2)}</td>`).join("")}</tr>`).join("");
+})();
+</script>
