@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from dsr.synth import family
 
@@ -31,3 +32,22 @@ def test_family_true_sr_per_strategy():
 
 def test_family_seeded():
     assert family(3, 50, seed=9).equals(family(3, 50, seed=9))
+
+
+def test_family_ar():
+    f = family(4, 40000, ar=0.2, seed=5)
+    assert np.allclose([f[c].autocorr() for c in f], 0.2, atol=0.03)
+    assert np.allclose(f.std(), 0.01, rtol=0.05)
+
+
+def test_family_skew():
+    f = family(4, 40000, true_sr=0.05, skew=True, seed=6)
+    d = f - f.mean()
+    assert ((d**3).mean() / f.var(ddof=0) ** 1.5 < -1).all()
+    assert np.allclose(f.std(), 0.01, rtol=0.05)
+    assert np.allclose(f.mean() / f.std(), 0.05, atol=0.02)
+
+
+def test_family_df_and_skew_conflict():
+    with pytest.raises(ValueError):
+        family(2, 10, df=5, skew=True)
