@@ -51,3 +51,16 @@ def test_family_skew():
 def test_family_df_and_skew_conflict():
     with pytest.raises(ValueError):
         family(2, 10, df=5, skew=True)
+
+
+def test_family_groups():
+    c = family(20, 20000, groups=4, rho_group=0.6, seed=7).corr().to_numpy()
+    block = np.kron(np.eye(4), np.ones((5, 5))).astype(bool)
+    off = ~np.eye(20, dtype=bool)
+    assert abs(c[block & off].mean() - 0.6) < 0.03
+    assert abs(c[~block].mean()) < 0.03
+
+
+def test_family_groups_bad():
+    with pytest.raises(ValueError):
+        family(4, 10, rho=0.6, groups=2, rho_group=0.6)
