@@ -7,6 +7,7 @@ from statistics import NormalDist
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 from dsr import plots
 from dsr.stats import (
@@ -327,5 +328,124 @@ def report_costs(out_dir: Path) -> dict:
     return out
 
 
+CHECK = Path(__file__).resolve().parents[2] / "runs" / "check.json"
+PICK = ("2014-01-06", "2019-12-31")
+WINDOWS = {"2020-2022": ("2020-01-01", "2022-12-31"),
+           "2023 - Nov 2025": ("2023-01-01", "2025-11-26")}
+
+
+def _ann(r) -> float:
+    r = r.dropna()
+    return annualise(float(r.mean() / r.std()), r.index)
+
+
+def search_summary(net, gross) -> dict:
+    """Pick-zone winner, the dsr/03 gate (all tries, standard-error luck bar), DSR, Li–Ji count."""
+    from dsr.calibrate import quantile_bar
+    from dsr.trials import n_liji, sr_se
+
+    net = net.dropna(how="all")
+    srs = net.mean() / net.std()
+    win = str(srs.idxmax())
+    r = net[win].dropna()
+    se = sr_se(r)
+    bar = quantile_bar(net.shape[1], se)
+    ann = annualise(1.0, r.index)
+    g = gross.dropna(how="all")
+    gs = g.mean() / g.std()
+    return {"winner": win, "sharpe": float(srs[win] * ann), "bar": float(bar * ann),
+            "gate_pass": bool(srs[win] > bar), "dsr": dsr(r, srs.to_numpy()),
+            "n_tries": int(net.shape[1]), "n_liji": n_liji(net.corr().fillna(0).to_numpy()),
+            "positive": int((net.mean() > 0).sum()), "mean_net": float(r.mean()),
+            "top10": [[str(k), float(v * ann)] for k, v in srs.nlargest(10).items()],
+            "gross_best": str(gs.idxmax()), "gross_best_sharpe": float(gs.max() * ann),
+            "gross_best_net": float(srs[gs.idxmax()] * ann),
+            "net_all": {str(k): float(v * ann) for k, v in srs.items()},
+            "gross_all": {str(k): float(v * ann) for k, v in gs.items()}}
+
+
+def run_checks() -> dict:
+    """Once only: every variant's net excess return in each check window, into runs/check.json."""
+    from dsr.rules import load, variant_returns, wide
+
+    if CHECK.exists():
+        raise FileExistsError(f"{CHECK} exists: the check windows are read once")
+    res = {}
+    for label, (a, b) in WINDOWS.items():
+        net = variant_returns(wide(load(b)), a, b).dropna(how="all")
+        res[label] = {"days": len(net), "first": str(net.index[0].date()),
+                      "last": str(net.index[-1].date()),
+                      "mean": {str(k): float(v) for k, v in net.mean().items()},
+                      "sharpe": {str(k): _ann(net[k]) for k in net}}
+    CHECK.parent.mkdir(exist_ok=True)
+    CHECK.write_text(json.dumps(res, indent=1))
+    return {k: f"{v['days']} days, {v['first']} to {v['last']}" for k, v in res.items()}
+
+
+def search_chart(s: dict, out_dir: Path) -> None:
+    """Every variant's pick-zone annual Sharpe before and after costs, sorted, with the luck bar."""
+    fig, ax = plt.subplots(figsize=(12, 4.8))
+    names = sorted(s["gross_all"], key=s["gross_all"].get)
+    x = np.arange(len(names))
+    ax.scatter(x, [s["gross_all"][n] for n in names], s=14, color=plots.MUTED, label="before costs")
+    ax.scatter(x, [s["net_all"][n] for n in names], s=14, color=plots.SERIES[0],
+               label="after costs")
+    ax.axhline(s["bar"], color=plots.SERIES[1], lw=2)
+    plots.label_line_end(ax, x[-1], s["bar"], "luck bar", plots.SERIES[1])
+    ax.axhline(0, color=plots.TEXT, lw=1)
+    ax.set_xticks([])
+    ax.set_xlabel(f"{len(names)} next-day rules, sorted by Sharpe before costs")
+    ax.set_ylabel("Annual Sharpe vs top-200 basket")
+    before = sum(v > 0 for v in s["gross_all"].values())
+    ax.set_title(f"2014-2019: {before} of {len(names)} rules beat the basket before costs, "
+                 f"{s['positive']} after", loc="left")
+    ax.legend(loc="upper left", frameon=False)
+    ax.grid(axis="x", visible=False)
+    plots.save(fig, out_dir, "search")
+
+
+def report_search(out_dir: Path) -> dict:
+    """Pick-zone search over 136 next-day rules, the gate, and (once run) the two checks."""
+    from dsr.rules import load, variant_returns, wide
+
+    w = wide(load(PICK[1]))
+    net, gross = variant_returns(w, *PICK), variant_returns(w, *PICK, costs=False)
+    s = search_summary(net, gross)
+    out = {"pick zone": f"{PICK[0]} to {PICK[1]}, {len(net.dropna(how='all'))} signal days, "
+                        f"₹{50_000:,} a day",
+           "variants positive after costs": f"{s['positive']} of {s['n_tries']}",
+           "best before costs: annual Sharpe before / after costs":
+               f"{s['gross_best']}: {s['gross_best_sharpe']:.2f} / {s['gross_best_net']:.2f}",
+           "winner after costs (annual Sharpe)": f"{s['winner']}: {s['sharpe']:.2f}",
+           "luck bar for the winner (annual Sharpe), gate":
+               f"{s['bar']:.2f}, {'pass' if s['gate_pass'] else 'fail'}",
+           "winner: deflated Sharpe ratio; Li–Ji count of tries":
+               f"{s['dsr']:.3f}; {s['n_liji']:.0f} of {s['n_tries']}",
+           "pick-zone top 10 after costs": ", ".join(f"{n} {v:.2f}" for n, v in s["top10"])}
+    if CHECK.exists():
+        chk = json.loads(CHECK.read_text())
+        s["checks"] = {}
+        for label, c in chk.items():
+            top = [n for n, _ in s["top10"]]
+            names = list(s["net_all"])
+            pick = np.array([s["net_all"][n] for n in names])
+            later = np.array([c["sharpe"][n] for n in names])
+            rho = float(pd.Series(pick).corr(pd.Series(later), method="spearman"))
+            win = s["winner"]
+            held = c["mean"][win] > 0
+            s["checks"][label] = {"held": held, "sharpe": c["sharpe"][win], "rho": rho,
+                                  "top10_positive": sum(c["mean"][n] > 0 for n in top),
+                                  "positive": sum(v > 0 for v in c["mean"].values())}
+            out[f"check {label} ({c['days']} days): winner held up; its annual Sharpe"] = (
+                f"{'yes' if held else 'no'}; {c['sharpe'][win]:.2f}")
+            out[f"check {label}: rank correlation with the pick zone; top 10 still positive; "
+                "all positive"] = (f"{rho:.2f}; {s['checks'][label]['top10_positive']} of 10; "
+                                   f"{s['checks'][label]['positive']} of {len(names)}")
+    search_chart(s, out_dir)
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / "search.json").write_text(json.dumps(s, indent=1))
+    return out
+
+
 REPORTS = {"basics": report_basics, "calibration": report_calibration, "trials": report_trials,
-           "costs": report_costs}
+           "costs": report_costs, "search": report_search, "check": lambda _: run_checks()}

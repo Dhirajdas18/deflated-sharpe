@@ -46,3 +46,27 @@ def test_report_costs_runs(tmp_path, monkeypatch):
     d = json.loads((tmp_path / "costs.json").read_text())
     assert len(d["rows"]) == 10 and out
     assert (tmp_path / "costs.png").exists()
+
+
+def test_search_summary_and_gate():
+    import numpy as np
+    import pandas as pd
+
+    days = pd.bdate_range("2014-01-06", periods=500)
+    rng = np.random.default_rng(1)
+    net = pd.DataFrame(rng.normal(0, 0.01, (500, 6)), index=days, columns=list("abcdef"))
+    net["a"] += 0.004  # one strong variant
+    s = r.search_summary(net, net + 0.001)
+    assert s["winner"] == "a" and s["gate_pass"]
+    assert s["n_tries"] == 6 and 1 <= s["n_liji"] <= 6 + 1e-9
+    assert len(s["top10"]) == 6
+
+
+def test_run_checks_refuses_to_overwrite(tmp_path, monkeypatch):
+    import pytest
+
+    f = tmp_path / "check.json"
+    f.write_text("{}")
+    monkeypatch.setattr(r, "CHECK", f)
+    with pytest.raises(FileExistsError):
+        r.run_checks()

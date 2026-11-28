@@ -28,6 +28,8 @@ def load(end: str, lake_dir=None) -> pd.DataFrame:
 
 def wide(panel: pd.DataFrame) -> dict[str, pd.DataFrame]:
     w = {c: panel.pivot(index="date", columns="symbol", values=c) for c in COLS}
+    for c in COLS[:-1]:  # the lake stores nullable numbers; plain floats with NaN from here
+        w[c] = w[c].astype("Float64").astype(float)
     w["in_uni"] = w["in_uni"].astype("boolean").fillna(False).astype(bool)
     return w
 
@@ -47,7 +49,7 @@ def signals(w: dict) -> dict[str, pd.DataFrame]:
 
 
 def pick_returns(w: dict, score: pd.DataFrame, k: int, style: str,
-                 capital: float = CAPITAL) -> pd.Series:
+                 capital: float = CAPITAL, costs: bool = True) -> pd.Series:
     """Daily net excess return of the top `k` by `score` among top-200 stocks with a return."""
     o1 = w["adj_open"].shift(-1)
     g = (w["adj_close"].shift(-1) if style == "intraday" else w["adj_open"].shift(-2)) / o1 - 1
@@ -61,7 +63,7 @@ def pick_returns(w: dict, score: pd.DataFrame, k: int, style: str,
     picks &= ok.to_numpy()
     basket = np.where(ok, gv, 0).sum(axis=1) / np.maximum(n_ok, 1)
     gross = np.where(picks, gv, 0).sum(axis=1) / k - basket
-    rt = round_trip(capital / k, "intraday" if style == "intraday" else "delivery")
+    rt = round_trip(capital / k, "delivery" if style == "overnight" else style) if costs else 0.0
     if style == "intraday":
         cost = np.full(len(gross), rt)
     else:  # pay only for picks that change; a held stock rolls to the next open for free
@@ -71,9 +73,10 @@ def pick_returns(w: dict, score: pd.DataFrame, k: int, style: str,
     return pd.Series(out, index=score.index)
 
 
-def variant_returns(w: dict, start: str, end: str) -> pd.DataFrame:
-    """Every variant's daily net excess return for signal dates in [start, end]."""
+def variant_returns(w: dict, start: str, end: str, costs: bool = True) -> pd.DataFrame:
+    """Every variant's daily excess return (net of costs unless `costs` is False) for signal dates
+    in [start, end]."""
     sig = signals(w)
-    cols = {name(*v): pick_returns(w, v[1] * sig[v[0]], v[2], v[3]) for v in VARIANTS}
+    cols = {name(*v): pick_returns(w, v[1] * sig[v[0]], v[2], v[3], costs=costs) for v in VARIANTS}
     out = pd.DataFrame(cols)
     return out.loc[pd.Timestamp(start):pd.Timestamp(end)]
