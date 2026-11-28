@@ -1,0 +1,91 @@
+<form class="calc" id="d-form" onsubmit="return false">
+  <label>Annual Sharpe ratio <input id="d-sharpe" type="number" step="any" value="1.22" required></label>
+  <label>Years of results <input id="d-years" type="number" step="any" min="0.1" value="3" required></label>
+  <label>Variants tried <input id="d-trials" type="number" step="any" min="1" value="100" required></label>
+  <label>Spread of their Sharpes <input id="d-sd" type="number" step="any" min="0" value="0.5" required></label>
+  <label>Skew <input id="d-skew" type="number" step="any" value="0" required></label>
+  <label>Kurtosis (normal = 3) <input id="d-kurt" type="number" step="any" min="1" value="9" required></label>
+  <label>Trading days a year <input id="d-days" type="number" step="any" min="200" max="366" value="250" required></label>
+</form>
+<dl class="stat-grid" aria-live="polite">
+  <div><dt>Chance the edge is above 0 (plain)</dt><dd id="d-psr">–</dd></div>
+  <div><dt>Luck bar: best of the tries by chance</dt><dd id="d-bar">–</dd></div>
+  <div><dt>Chance the edge beats the luck bar (deflated)</dt><dd id="d-dsr">–</dd></div>
+  <div><dt>Years of results needed to pass</dt><dd id="d-trl">–</dd></div>
+</dl>
+<p class="note" id="d-status"></p>
+<div id="d-chart" class="sim-chart short" role="img" aria-label="Luck bar as the number of variants tried grows"></div>
+<p class="note">How to read it: the line is the annual Sharpe ratio the best of that many no-edge
+variants reaches by chance, given how widely their Sharpes spread. Your strategy (the dot level) has to
+clear it by a margin that shrinks with more years of results. "Spread" is the standard deviation of the
+annual Sharpe ratios of all the variants tried. Kurtosis 3 and skew 0 are normal returns; daily stock
+strategies usually have kurtosis well above 3.</p>
+<script>
+(() => {
+  const el = (id) => document.getElementById(id);
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  // Normal CDF (erf, Abramowitz-Stegun 7.1.26, error < 1.5e-7) and quantile (Acklam, < 1.2e-9).
+  const cdf = (z) => {
+    const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2);
+    const e = 1 - t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-z * z / 2);
+    return z >= 0 ? (1 + e) / 2 : (1 - e) / 2;
+  };
+  const inv = (p) => {
+    const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+    const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+    const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+    const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+    const lo = 0.02425;
+    if (p < lo) { const q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    if (p > 1 - lo) return -inv(1 - p);
+    const q = p - 0.5, r = q * q;
+    return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+  };
+  const G = 0.5772156649;
+  const emax = (n, sd) => n <= 1 ? 0 : sd * ((1 - G) * inv(1 - 1 / n) + G * inv(1 - 1 / (n * Math.E)));
+  // Same formulas as dsr.stats, from annual inputs; exposed for the page check.
+  window.dsrCalc = (c) => {
+    const k = Math.sqrt(c.days), sr = c.sharpe / k, n = Math.round(c.years * c.days);
+    const v = 1 - c.skew * sr + (c.kurt - 1) / 4 * sr * sr;
+    if (!(v > 0) || n < 3) return null;
+    const bar = emax(c.trials, c.sd / k);
+    const psr = (s0) => cdf((sr - s0) * Math.sqrt(n - 1) / Math.sqrt(v));
+    const trl = sr > bar ? 1 + v * (inv(0.95) / (sr - bar)) ** 2 : Infinity;
+    return { psr: psr(0), bar: bar * k, dsr: psr(bar), trl_years: isFinite(trl) ? trl / c.days : null };
+  };
+  const ids = ["sharpe", "years", "trials", "sd", "skew", "kurt", "days"];
+  const pct = (x) => x > 0.999 ? "> 99.9%" : x < 0.001 ? "< 0.1%" : (100 * x).toFixed(1) + "%";
+  function draw() {
+    const c = Object.fromEntries(ids.map((i) => [i, parseFloat(el("d-" + i).value)]));
+    const ok = ids.every((i) => el("d-" + i).checkValidity() && isFinite(c[i])) && c.trials >= 1;
+    const r = ok ? window.dsrCalc(c) : null;
+    if (!r) {
+      for (const i of ["psr", "bar", "dsr", "trl"]) el("d-" + i).textContent = "–";
+      el("d-status").textContent = "Check the inputs: years and trading days must give at least 3 returns, kurtosis must be at least 1.";
+      return;
+    }
+    el("d-psr").textContent = pct(r.psr);
+    el("d-bar").textContent = r.bar.toFixed(2);
+    el("d-dsr").textContent = pct(r.dsr);
+    el("d-trl").textContent = r.trl_years === null ? "never" : r.trl_years.toFixed(1);
+    el("d-status").textContent = r.dsr >= 0.95 ? "Passes the deflated check at 95%."
+      : r.psr >= 0.95 ? "Passes the plain check but not the deflated one: the result is within what luck gives the best of these tries."
+      : "Passes neither check at 95%.";
+    const N = Array.from({ length: 61 }, (_, i) => Math.round(10 ** (i / 20)));
+    const k = Math.sqrt(c.days);
+    const line = { x: N, y: N.map((n) => emax(n, c.sd / k) * k), mode: "lines", name: "luck bar",
+      line: { color: css("--accent"), width: 2 }, hovertemplate: "%{x} tries: luck bar %{y:.2f}<extra></extra>" };
+    const dot = { x: [Math.max(1, Math.round(c.trials))], y: [c.sharpe], mode: "markers", name: "your strategy",
+      marker: { color: css("--accent-2"), size: 10 }, hovertemplate: "your strategy: %{y:.2f}<extra></extra>" };
+    Plotly.react("d-chart", [line, dot], {
+      margin: { l: 48, r: 16, t: 8, b: 40 }, paper_bgcolor: css("--surface"), plot_bgcolor: css("--surface"),
+      font: { color: css("--text-2"), size: 12 }, showlegend: true, legend: { orientation: "h", y: 1.12 },
+      xaxis: { type: "log", title: "Variants tried", gridcolor: css("--grid") },
+      yaxis: { title: "Annual Sharpe ratio", gridcolor: css("--grid"), zerolinecolor: css("--text-2") },
+    }, { displaylogo: false, responsive: true });
+  }
+  for (const i of ids) el("d-" + i).addEventListener("input", draw);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);  // colours follow the theme
+  draw();
+})();
+</script>

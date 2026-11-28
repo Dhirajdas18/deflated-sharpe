@@ -1,0 +1,13 @@
+import json
+import re
+from pathlib import Path
+
+from dsr.site import build_html
+
+
+def test_site_builds():
+    d = json.loads(Path("docs/data/basics.json").read_text())
+    html = build_html(d)
+    assert "Sharpe lab" in html and "dsrCalc" in html
+    assert not re.search(r"\$[a-z_]+\b", html.split("<script")[0])  # every placeholder filled
+    assert "quant-lab" not in html.lower()
