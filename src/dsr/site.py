@@ -35,6 +35,8 @@ def lab_section(d: dict) -> str:
     lab = lab.replace("$search", json.dumps({k: sr[k] for k in ("top10", "checks")},
                                             separators=(",", ":")))
     lab = lab.replace("$bar", f"{sr['bar']:.2f}")
+    lab = lab.replace("$paper", json.dumps({k: d["paper"][k] for k in ("years", "rules")},
+                                           separators=(",", ":")))
     return lab.replace("$reps", f"{cal['reps']:,}")
 
 

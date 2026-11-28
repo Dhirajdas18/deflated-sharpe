@@ -449,5 +449,88 @@ def report_search(out_dir: Path) -> dict:
     return out
 
 
+DAYS_A_YEAR = 246  # NSE trading days a year, 2014-2019 (dsr/04)
+PAPER_DAYS = 756
+
+
+def _rule_moments() -> tuple[float, float]:
+    """Median skew and kurtosis of the 136 next-day rules' daily net returns, 2014-2019."""
+    from dsr.rules import load, variant_returns, wide
+
+    net = variant_returns(wide(load(PICK[1])), *PICK)
+    m = [moments(net[c])[2:] for c in net]
+    return float(np.median([x[0] for x in m])), float(np.median([x[1] for x in m]))
+
+
+def _stop_rules() -> dict[str, tuple[np.ndarray, float]]:
+    daily = np.arange(19, PAPER_DAYS)
+    monthly = np.arange(20, PAPER_DAYS + 1, 21) - 1
+    return {"every day, 95%": (daily, 0.95), "every month, 95%": (monthly, 0.95),
+            f"every month, {len(monthly)} looks shared": (monthly, 1 - 0.05 / len(monthly)),
+            "once, at the end": (np.array([PAPER_DAYS - 1]), 0.95)}
+
+
+def paper_chart(trusted_by_day: dict, out_dir: Path) -> None:
+    """Share of no-edge paper records trusted by each day, per checking habit."""
+    fig, ax = plt.subplots(figsize=(12, 4.6))
+    for k, (rule, y) in enumerate(trusted_by_day.items()):
+        x = np.arange(1, len(y) + 1)
+        if rule.startswith("once"):
+            ax.scatter([x[-1]], [100 * y[-1]], s=64, color=plots.SERIES[k], zorder=3)
+            # label lifted clear of the line just below it
+            plots.label_line_end(ax, x[-1], 100 * y[-1] + 2.5, rule, plots.SERIES[k])
+        else:
+            ax.plot(x, 100 * y, color=plots.SERIES[k], lw=2)
+            plots.label_line_end(ax, x[-1], 100 * y[-1], rule, plots.SERIES[k])
+    ax.axhline(5, color=plots.TEXT, lw=1, ls="--")
+    ax.set_xlabel("Trading days of paper results")
+    ax.set_ylabel("No-edge rules trusted so far (%)")
+    ax.set_title("Checking every day makes a no-edge rule look proven far more than 5% of the time",
+                 loc="left")
+    ax.set_xlim(0, PAPER_DAYS * 1.25)
+    plots.save(fig, out_dir, "paper")
+
+
+def report_paper(out_dir: Path, reps: int = 400) -> dict:
+    """Years of results a next-day rule needs (minTRL), and how checking habits change how often a
+    no-edge paper record gets trusted, on fat-tailed paths over 756 trading days."""
+    from dsr.paper import first_trust, running_psr
+
+    g3, g4 = _rule_moments()
+    out = {"next-day rules' median skew, kurtosis (2014-2019)": f"{g3:.2f}, {g4:.1f}"}
+    years = []
+    for n_tries in (1, 136):
+        alpha = 1 - 0.95 ** (1 / n_tries)
+        for annual in (0.5, 1.0, 2.0, 3.0):
+            n = min_trl_moments(annual / math.sqrt(DAYS_A_YEAR), g3, g4, 0.0, alpha)
+            years.append({"tries": n_tries, "sharpe": annual, "years": n / DAYS_A_YEAR})
+        out[f"years of results needed, {n_tries} tr{'y' if n_tries == 1 else 'ies'}, "
+            "annual Sharpe 0.5 / 1 / 2 / 3"] = " / ".join(
+            f"{y['years']:.1f}" for y in years[-4:])
+    rules = _stop_rules()
+    res, by_day = [], {}
+    for j, annual in enumerate((0.0, 1.0, 2.0, 3.0)):
+        f = family(reps, PAPER_DAYS, true_sr=annual / math.sqrt(DAYS_A_YEAR), df=5.0, seed=700 + j)
+        p = running_psr(f.to_numpy())
+        for rule, (looks, thr) in rules.items():
+            t = first_trust(p, looks, thr)
+            hit = t >= 0
+            res.append({"sharpe": annual, "rule": rule, "trusted": float(hit.mean()),
+                        "median_days": float(np.median(t[hit]) + 1) if hit.any() else None})
+            if annual == 0:
+                by_day[rule] = np.array([(hit & (t <= d)).mean() for d in range(PAPER_DAYS)])
+        out[f"true annual Sharpe {annual:g}: trusted within {PAPER_DAYS} days of {reps} "
+            "(median days to trust), per habit"] = "; ".join(
+            f"{r['rule']}: {round(r['trusted'] * reps)}"
+            + (f" ({r['median_days']:.0f})" if r["median_days"] else "")
+            for r in res[-len(rules):])
+    paper_chart(by_day, out_dir)
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / "paper.json").write_text(json.dumps({"years": years, "rules": res, "skew": g3,
+                                                 "kurt": g4, "reps": reps}, indent=1))
+    return out
+
+
 REPORTS = {"basics": report_basics, "calibration": report_calibration, "trials": report_trials,
-           "costs": report_costs, "search": report_search, "check": lambda _: run_checks()}
+           "costs": report_costs, "search": report_search, "check": lambda _: run_checks(),
+           "paper": report_paper}

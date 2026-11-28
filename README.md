@@ -17,7 +17,7 @@ enter a Sharpe ratio, a track record and the number of variants tried, and see w
 - [x] A fair count of tries when the variants are near-copies of each other
 - [x] Next-day trading costs in India: overnight delivery against intraday
 - [x] A search over next-day rules on NSE stocks, checked once on later years
-- [ ] How many days of paper results a next-day rule needs before it can be believed
+- [x] How many days of paper results a next-day rule needs before it can be believed
 - [ ] What to use: one check to run before trusting any short-term rule
 
 ## Findings
@@ -133,11 +133,31 @@ was read; the two later windows were then read once.
 - **Caveat.** 2023-2025 had been looked at in earlier work for other questions; the 2020-2022 window had not
   been used for next-day rules.
 
+### 6. Check a paper record every day and a no-edge rule looks proven 37% of the time
+
+<a href="docs/img/paper.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/paper.png"><img src="docs/img/paper.gif" alt="Share of no-edge paper records trusted over 756 trading days: 37% when checked daily, 28% monthly, 3% monthly with the 5% shared across 36 looks, 5% with one look at the end" width="720"></picture></a>
+
+Years of results needed (minimum track record length) use the median skew (0.28) and kurtosis (7.7) of the
+136 next-day rules' daily returns after costs, 2014-2019, and 246 trading days a year; for a rule picked
+from 136 tries the bar is the 95% quantile bar of finding 3. Checking habits are tested on 400 simulated
+paper records of 756 trading days (about 3 years) with fat tails (Student t, 5 degrees of freedom), with no
+edge and with a real annual Sharpe of 1, 2 and 3. A record counts as trusted the first time a check shows
+the plain Sharpe check at or above its threshold.
+
+- **A good next-day rule still needs months to years.** One rule decided in advance: 2.7 years of results at
+  an annual Sharpe of 1, 0.7 at 2. The best of 136 tries: 11.2 and 2.8 years.
+- **Daily checking trusts no-edge rules 37% of the time.** 148 of 400 no-edge records reached 95% on some
+  day, half of them by day 48. Checking monthly: 111 of 400.
+- **Fix the length in advance, or share the 5% across the looks.** One look at the end trusted 19 of 400 no-edge
+  records; monthly looks with the 5% split across 36 checks trusted 12.
+- **The strict habit is slower but still finds real edges.** A real Sharpe of 2 was trusted in 302 of 400
+  records by monthly shared looks (half by day 346), 387 by one look at day 756, 397 by daily checks.
+
 ## Quick start
 
 ```bash
 uv sync
-uv run dsr report basics                # topics: basics, calibration, trials, costs, search
+uv run dsr report basics                # topics: basics, calibration, trials, costs, search, paper
 uv run python scripts/build_site.py     # site/index.html from docs/data
 uv run pytest
 ```
@@ -156,6 +176,7 @@ Findings 1-3 need no data. Later findings read a local NSE bhavcopy archive with
 - `src/dsr/costs.py`: Zerodha round-trip costs, delivery and intraday, dated.
 - `src/dsr/data.py`, `nextday.py`: the lake reader (stops at 26 Nov 2025) and next-day returns of the
   point-in-time top 200.
+- `src/dsr/paper.py`: the plain Sharpe check along a growing record; when each checking habit trusts it.
 - `src/dsr/rules.py`: 17 next-day signals, 136 variants, daily net excess return of each.
 - `src/dsr/trials.py`: effective number of tries (eigenvalue participation, Li–Ji, clusters) and the
   standard error of a Sharpe ratio.

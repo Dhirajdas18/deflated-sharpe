@@ -1,0 +1,145 @@
+{
+ "years": [
+  {
+   "tries": 1,
+   "sharpe": 0.5,
+   "years": 10.748855222616445
+  },
+  {
+   "tries": 1,
+   "sharpe": 1.0,
+   "years": 2.680129797124001
+  },
+  {
+   "tries": 1,
+   "sharpe": 2.0,
+   "years": 0.6749246749493374
+  },
+  {
+   "tries": 1,
+   "sharpe": 3.0,
+   "years": 0.3071389069017173
+  },
+  {
+   "tries": 136,
+   "sharpe": 0.5,
+   "years": 45.08245275922752
+  },
+  {
+   "tries": 136,
+   "sharpe": 1.0,
+   "years": 11.231151154886977
+  },
+  {
+   "tries": 136,
+   "sharpe": 2.0,
+   "years": 2.8185705067903357
+  },
+  {
+   "tries": 136,
+   "sharpe": 3.0,
+   "years": 1.2755725358060674
+  }
+ ],
+ "rules": [
+  {
+   "sharpe": 0.0,
+   "rule": "every day, 95%",
+   "trusted": 0.37,
+   "median_days": 48.0
+  },
+  {
+   "sharpe": 0.0,
+   "rule": "every month, 95%",
+   "trusted": 0.2775,
+   "median_days": 62.0
+  },
+  {
+   "sharpe": 0.0,
+   "rule": "every month, 36 looks shared",
+   "trusted": 0.03,
+   "median_days": 83.0
+  },
+  {
+   "sharpe": 0.0,
+   "rule": "once, at the end",
+   "trusted": 0.0475,
+   "median_days": 756.0
+  },
+  {
+   "sharpe": 1.0,
+   "rule": "every day, 95%",
+   "trusted": 0.7725,
+   "median_days": 121.0
+  },
+  {
+   "sharpe": 1.0,
+   "rule": "every month, 95%",
+   "trusted": 0.7125,
+   "median_days": 188.0
+  },
+  {
+   "sharpe": 1.0,
+   "rule": "every month, 36 looks shared",
+   "trusted": 0.2275,
+   "median_days": 461.0
+  },
+  {
+   "sharpe": 1.0,
+   "rule": "once, at the end",
+   "trusted": 0.5175,
+   "median_days": 756.0
+  },
+  {
+   "sharpe": 2.0,
+   "rule": "every day, 95%",
+   "trusted": 0.9925,
+   "median_days": 75.0
+  },
+  {
+   "sharpe": 2.0,
+   "rule": "every month, 95%",
+   "trusted": 0.99,
+   "median_days": 104.0
+  },
+  {
+   "sharpe": 2.0,
+   "rule": "every month, 36 looks shared",
+   "trusted": 0.755,
+   "median_days": 345.5
+  },
+  {
+   "sharpe": 2.0,
+   "rule": "once, at the end",
+   "trusted": 0.9675,
+   "median_days": 756.0
+  },
+  {
+   "sharpe": 3.0,
+   "rule": "every day, 95%",
+   "trusted": 1.0,
+   "median_days": 38.0
+  },
+  {
+   "sharpe": 3.0,
+   "rule": "every month, 95%",
+   "trusted": 1.0,
+   "median_days": 62.0
+  },
+  {
+   "sharpe": 3.0,
+   "rule": "every month, 36 looks shared",
+   "trusted": 0.9825,
+   "median_days": 209.0
+  },
+  {
+   "sharpe": 3.0,
+   "rule": "once, at the end",
+   "trusted": 1.0,
+   "median_days": 756.0
+  }
+ ],
+ "skew": 0.277711146542018,
+ "kurt": 7.70158127298809,
+ "reps": 400
+}

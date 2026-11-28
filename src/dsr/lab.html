@@ -149,3 +149,28 @@ Sharpe is per year, against the top-200 basket traded the same way, after Zerodh
     `<tr${i === 0 ? ' class="pick"' : ""}><td>${n}</td><td>${v.toFixed(2)}</td>${labels.map((l) => `<td>${S.checks[l].top10_sharpe[i].toFixed(2)}</td>`).join("")}</tr>`).join("");
 })();
 </script>
+<h3 id="paper">Paper trading: when to believe it</h3>
+<p class="note">How to read it: years of daily results a next-day rule needs before its Sharpe is
+believable at 95%, using the skew and fat tails of the 136 rules above. “136 tries” is a rule picked from
+a search like the one above. Below: 400 paper records with no edge (or a real one) over 756 trading days,
+and how often each checking habit ends up trusting them.</p>
+<div class="table-scroll"><table class="data compact" id="y-table">
+<thead><tr><th scope="col">Annual Sharpe</th><th scope="col">Years, 1 rule</th><th scope="col">Years, best of 136</th></tr></thead>
+<tbody></tbody></table></div>
+<div class="table-scroll"><table class="data" id="h-table"><thead></thead><tbody></tbody></table></div>
+<script>
+(() => {
+  const P = $paper;
+  const S = [...new Set(P.years.map((y) => y.sharpe))];
+  document.querySelector("#y-table tbody").innerHTML = S.map((s) => {
+    const y = (n) => P.years.find((r) => r.sharpe === s && r.tries === n).years.toFixed(1);
+    return `<tr><td>${s}</td><td>${y(1)}</td><td>${y(136)}</td></tr>`;
+  }).join("");
+  const rules = [...new Set(P.rules.map((r) => r.rule))], sh = [...new Set(P.rules.map((r) => r.sharpe))];
+  document.querySelector("#h-table thead").innerHTML = `<tr><th scope="col">Checking habit</th>${sh.map((s) => `<th scope="col">${s === 0 ? "No edge: trusted" : `Sharpe ${s}: trusted`}</th>`).join("")}</tr>`;
+  document.querySelector("#h-table tbody").innerHTML = rules.map((rule) => `<tr><td>${rule}</td>${sh.map((s) => {
+    const r = P.rules.find((x) => x.rule === rule && x.sharpe === s);
+    return `<td>${(100 * r.trusted).toFixed(0)}%${r.median_days ? ` <small>(day ${r.median_days.toFixed(0)})</small>` : ""}</td>`;
+  }).join("")}</tr>`).join("");
+})();
+</script>

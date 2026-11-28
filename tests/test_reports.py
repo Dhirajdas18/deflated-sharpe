@@ -70,3 +70,12 @@ def test_run_checks_refuses_to_overwrite(tmp_path, monkeypatch):
     monkeypatch.setattr(r, "CHECK", f)
     with pytest.raises(FileExistsError):
         r.run_checks()
+
+
+def test_report_paper_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(r, "DATA", tmp_path)
+    monkeypatch.setattr(r, "_rule_moments", lambda: (-0.3, 8.0))
+    out = r.report_paper(tmp_path, reps=30)
+    d = json.loads((tmp_path / "paper.json").read_text())
+    assert {"years", "rules"} <= set(d) and out
+    assert (tmp_path / "paper.png").exists()
