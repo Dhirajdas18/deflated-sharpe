@@ -74,3 +74,11 @@ def test_too_few_picks_is_nan():
     s = signals(w)["ret_1"]
     r = pick_returns(w, s, k=2, style="intraday")
     assert np.isnan(r.iloc[2]) and not np.isnan(r.iloc[3])
+
+
+def test_slippage_passed_through():
+    w = wide(panel())
+    s = signals(w)["ret_1"]
+    a = pick_returns(w, s, k=1, style="intraday", slippage=0.0)
+    b = pick_returns(w, s, k=1, style="intraday", slippage=0.001)
+    assert (a - b).dropna().round(12).eq(0.002).all()

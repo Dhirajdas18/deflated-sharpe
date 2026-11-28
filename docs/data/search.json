@@ -329,6 +329,16 @@
   "close_location- top10 intraday": -2.265308468519875,
   "close_location- top10 overnight": -0.6187657934397891
  },
+ "slippage_0.0": {
+  "positive": 1,
+  "intraday_positive": 0,
+  "best_intraday": -0.09609056158972763
+ },
+ "slippage_0.0002": {
+  "positive": 1,
+  "intraday_positive": 0,
+  "best_intraday": -0.7784734443049007
+ },
  "checks": {
   "2020-2022": {
    "held": true,

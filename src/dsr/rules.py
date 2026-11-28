@@ -49,7 +49,8 @@ def signals(w: dict) -> dict[str, pd.DataFrame]:
 
 
 def pick_returns(w: dict, score: pd.DataFrame, k: int, style: str,
-                 capital: float = CAPITAL, costs: bool = True) -> pd.Series:
+                 capital: float = CAPITAL, costs: bool = True,
+                 slippage: float = 0.0005) -> pd.Series:
     """Daily net excess return of the top `k` by `score` among top-200 stocks with a return.
     Eligibility needs t+1 (and t+2) prices to exist, a slight look-ahead that only drops stocks
     suspended the next day (rare). Days with fewer than k eligible stocks: NaN."""
@@ -65,7 +66,8 @@ def pick_returns(w: dict, score: pd.DataFrame, k: int, style: str,
     picks &= ok.to_numpy()
     basket = np.where(ok, gv, 0).sum(axis=1) / np.maximum(n_ok, 1)
     gross = np.where(picks, gv, 0).sum(axis=1) / k - basket
-    rt = round_trip(capital / k, "delivery" if style == "overnight" else style) if costs else 0.0
+    st = "delivery" if style == "overnight" else style
+    rt = round_trip(capital / k, st, slippage) if costs else 0.0
     if style == "intraday":
         cost = np.full(len(gross), rt)
     else:  # pay only for picks that change; a held stock rolls to the next open for free
@@ -75,10 +77,12 @@ def pick_returns(w: dict, score: pd.DataFrame, k: int, style: str,
     return pd.Series(out, index=score.index)
 
 
-def variant_returns(w: dict, start: str, end: str, costs: bool = True) -> pd.DataFrame:
+def variant_returns(w: dict, start: str, end: str, costs: bool = True,
+                    slippage: float = 0.0005) -> pd.DataFrame:
     """Every variant's daily excess return (net of costs unless `costs` is False) for signal dates
     in [start, end]."""
     sig = signals(w)
-    cols = {name(*v): pick_returns(w, v[1] * sig[v[0]], v[2], v[3], costs=costs) for v in VARIANTS}
+    cols = {name(*v): pick_returns(w, v[1] * sig[v[0]], v[2], v[3], costs=costs, slippage=slippage)
+            for v in VARIANTS}
     out = pd.DataFrame(cols)
     return out.loc[pd.Timestamp(start):pd.Timestamp(end)]

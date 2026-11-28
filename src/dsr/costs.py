@@ -1,8 +1,9 @@
 """What one next-day round trip (buy, then sell) costs on Zerodha, as a share of the amount traded.
 
 Rates read from zerodha.com/charges on RATES_DATE; they change, so check the broker before relying
-on them. The DP charge is taken as delivery-only: the page charges it when shares leave the demat
-account on a sale and says nothing about intraday, where no shares are delivered.
+on them. The DP charge applies to delivery sales, including buy-today-sell-tomorrow (Zerodha support,
+"Why is the DP charge applied for BTST trades?", settlement change of 3 June 2021), and not to intraday
+trades, where no shares are delivered.
 """
 
 RATES_DATE = "2026-11-28"

@@ -422,12 +422,24 @@ def report_search(out_dir: Path) -> dict:
     w = wide(load(PICK[1]))
     net, gross = variant_returns(w, *PICK), variant_returns(w, *PICK, costs=False)
     s = search_summary(net, gross)
+    for slip in (0.0, 0.0002):  # NSE's Nifty 50 impact cost is about 0.02% a side
+        alt = variant_returns(w, *PICK, slippage=slip).dropna(how="all")
+        sr = alt.mean() / alt.std()
+        intra = [c for c in alt if c.endswith("intraday")]
+        s[f"slippage_{slip}"] = {"positive": int((sr > 0).sum()),
+                                 "intraday_positive": int((sr[intra] > 0).sum()),
+                                 "best_intraday": float(sr[intra].max()
+                                                        * annualise(1.0, alt.index))}
     out = {"pick zone": f"{PICK[0]} to {PICK[1]}, {len(net.dropna(how='all'))} signal days, "
                         f"₹{50_000:,} a day",
            "variants positive before / after costs":
                f"{sum(v > 0 for v in s['gross_all'].values())} / {s['positive']} of {s['n_tries']}",
            "best before costs: annual Sharpe before / after costs":
                f"{s['gross_best']}: {s['gross_best_sharpe']:.2f} / {s['gross_best_net']:.2f}",
+           "slippage 0% / 0.02% a side: positive of 136; intraday positive; best intraday Sharpe":
+               " / ".join(f"{s[k]['positive']}; {s[k]['intraday_positive']}; "
+                          f"{s[k]['best_intraday']:.2f}"
+                          for k in ("slippage_0.0", "slippage_0.0002")),
            "winner after costs (annual Sharpe)": f"{s['winner']}: {s['sharpe']:.2f}",
            "luck bar for the winner (annual Sharpe), gate":
                f"{s['bar']:.2f}, {'pass' if s['gate_pass'] else 'fail'}",

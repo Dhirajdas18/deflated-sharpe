@@ -93,7 +93,9 @@ with the standard error of the best one's Sharpe; and three smaller counts from 
 
 One round trip is a buy at the next day's open and a sale at the following open (overnight, which is a
 delivery trade) or at the same day's close (intraday). Costs are Zerodha's charges as listed on 28 Nov
-2026 plus 0.05% slippage each way; the DP charge (₹15.34 per stock sold) is taken as delivery-only. The
+2026 plus 0.05% slippage each way. The DP charge (₹15.34 per stock sold) applies to the overnight sale,
+which Zerodha [charges on buy-today-sell-tomorrow trades too](https://support.zerodha.com/category/account-opening/getting-started/charges/articles/dp-charges-for-btst-trades),
+and not to intraday. The
 amounts are ₹1,000 in one stock, ₹50,000 in 1 or 5, and ₹5 lakh in 5 or 10. A yearly figure assumes every
 pick is replaced every trading day. To turn a cost into a Sharpe ratio, the daily spread of k random top-200
 stocks against the equal-weight top-200 basket is measured on 2014-2019 (246 trading days a year).
@@ -128,6 +130,10 @@ was read; the two later windows were then read once.
   after costs, against a luck bar of 1.38 for 136 tries. Deflated Sharpe ratio 0.000.
 - **It held up in 2020-2022, then faded.** Annual Sharpe 0.75 in 2020-2022 (745 days), −0.37 in 2023 –
   Nov 2025 (714 days). By the pre-registered test it held up once, failed once.
+- **Lower slippage does not rescue them.** NSE publishes
+  [impact costs](https://www.nseindia.com/static/products-services/indices-impact-cost) for its indices well
+  below 0.05%. With 0% and 0.02% slippage a side, still 1 of 136 rules is positive and no intraday rule is;
+  the best intraday rule's annual Sharpe is −0.10 and −0.78.
 - **Costs ranked the rules the same way each time; the before-cost edge did not carry over.** Rank
   correlation of the 136 after-cost Sharpes with the pick zone's: 0.83 and 0.85. With the cost drag alone:
   0.82 and 0.88. With the pick zone's before-cost Sharpes: 0.20 and 0.16. Rules positive after costs: 6 of
