@@ -6,7 +6,7 @@
     xaxis: Object.assign({ gridcolor: css("--grid"), zerolinecolor: css("--text-2") }, x),
     yaxis: Object.assign({ gridcolor: css("--grid"), automargin: true }, y),
     // legend sits below the x-axis title on every chart height, phones included
-    legend: { orientation: "h", yanchor: "top", y: -76 / Math.max(document.getElementById(id).clientHeight - 96, 1) } },
+    legend: { orientation: "h", yanchor: "top", y: -100 / Math.max(document.getElementById(id).clientHeight - 96, 1) } },
     extra);
   const cfg = { displaylogo: false, responsive: true };
   const pct = (v) => 100 * v;
@@ -26,13 +26,13 @@
     Plotly.react("c-fooled", [
       hbar("deflated ≥ 0.95", cases, D.cal.map((r) => pct(r.false_pass)), colors[0], "%{y}: %{x:.1f}% passed"),
       hbar("95% quantile bar", cases, D.cal.map((r) => pct(r.qbar_false_pass)), colors[1], "%{y}: %{x:.1f}% passed")],
-      base("c-fooled", { title: "No-edge searches whose best strategy passed (%)", rangemode: "tozero" }, rev,
+      base("c-fooled", { title: "Searches passed (%)", rangemode: "tozero" }, rev,
            Object.assign({ barmode: "group", margin: { l: 56, r: 16, t: 24, b: 64 } }, vline(5, "5% target"))), cfg);
 
     const ways = Object.keys(D.ways), tc = D.trials.map((r) => r.case);
     Plotly.react("c-copies", ways.map((w, i) => hbar(D.ways[w], tc, D.trials.map((r) => pct(r["pass_" + w])), colors[i],
       "%{y}: %{x:.1f}% fooled")),
-      base("c-copies", { title: "No-edge searches fooled (%)", rangemode: "tozero" }, rev,
+      base("c-copies", { title: "Searches fooled (%)", rangemode: "tozero" }, rev,
            Object.assign({ barmode: "group", margin: { l: 56, r: 16, t: 24, b: 64 } }, vline(5, "5% target"))), cfg);
 
     const amt = D.costs.filter((r) => r.style === "intraday").map((r) => `${r.capital} in ${r.k}`);
@@ -45,7 +45,7 @@
     const periods = [["2014–2019", D.search.top10.map(([, v]) => v)]].concat(
       Object.entries(D.search.checks).map(([k, c]) => [k.replace(" - ", "–"), c.top10_sharpe]));
     Plotly.react("c-search", periods.map(([name, v], i) => hbar(name, rules, v, colors[i], "%{y}: Sharpe %{x:.2f}")),
-      base("c-search", { title: "Annual Sharpe after costs, against the top-200 basket" }, rev,
+      base("c-search", { title: "Sharpe after costs vs basket" }, rev,
            Object.assign({ barmode: "group", margin: { l: 56, r: 16, t: 24, b: 64 } },
                          vline(D.search.bar, `luck bar ${D.search.bar.toFixed(2)}`))), cfg);
 
