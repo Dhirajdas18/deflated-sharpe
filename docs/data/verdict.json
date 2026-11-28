@@ -9,12 +9,12 @@
    "real": 0
   },
   "real idea of Sharpe 2 (10 copies) among 10 ideas": {
-   "pass": 315,
-   "real": 310
+   "pass": 306,
+   "real": 300
   },
   "one real Sharpe-2 rule among 100 independent": {
-   "pass": 231,
-   "real": 219
+   "pass": 222,
+   "real": 209
   },
   "search": {
    "chosen": "ret_250+ top5 overnight",

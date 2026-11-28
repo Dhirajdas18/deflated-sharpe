@@ -66,3 +66,11 @@ def test_signals_ignore_the_future():
 def test_variants():
     assert len(VARIANTS) == 136
     assert len({name(*v) for v in VARIANTS}) == 136
+
+
+def test_too_few_picks_is_nan():
+    w = wide(panel())
+    w["in_uni"].iloc[2, 1:] = False  # only one stock in the universe on day 2
+    s = signals(w)["ret_1"]
+    r = pick_returns(w, s, k=2, style="intraday")
+    assert np.isnan(r.iloc[2]) and not np.isnan(r.iloc[3])

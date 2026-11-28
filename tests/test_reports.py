@@ -87,3 +87,28 @@ def test_report_verdict_runs(tmp_path, monkeypatch):
     out = r.report_verdict(tmp_path, reps=10)
     assert any("136" in k or "search" in k for k in out)
     assert (tmp_path / "verdict.json").exists()
+
+
+def test_lake_reports_stop_at_pick_end(monkeypatch):
+    import dsr.rules as rules
+
+    seen = []
+    monkeypatch.setattr(rules, "load", lambda end, lake_dir=None: seen.append(end) or 1 / 0)
+    for f in (r._search_returns, r._rule_moments):
+        try:
+            f()
+        except ZeroDivisionError:
+            pass
+    assert seen == ["2019-12-31", "2019-12-31"]
+
+
+def test_calibrated_level_skips_correlated_cases():
+    rows = [{"case": "10 tries", "threshold": 0.7}, {"case": "fat tails", "threshold": 0.8},
+            {"case": "x", "threshold": 0.76}, {"case": "tries correlated 0.9", "threshold": 0.95}]
+    assert r._calibrated_level(rows) == 0.76
+
+
+def test_rank_corr():
+    a = {"x": 1.0, "y": 2.0, "z": 3.0}
+    assert r._rank_corr(a, {"x": 10, "y": 20, "z": 30}) == 1.0
+    assert r._rank_corr(a, {"x": 30, "y": 20, "z": 10}) == -1.0

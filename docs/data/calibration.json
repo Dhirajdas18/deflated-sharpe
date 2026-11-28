@@ -93,18 +93,18 @@
   {
    "annual": 1.0,
    "caught_095": 0.0075,
-   "caught_thr": 0.0525,
+   "caught_thr": 0.055,
    "caught_qbar": 0.05,
    "picked": 0.245
   },
   {
    "annual": 2.0,
    "caught_095": 0.18,
-   "caught_thr": 0.52,
+   "caught_thr": 0.53,
    "caught_qbar": 0.51,
    "picked": 0.785
   }
  ],
- "threshold": 0.7728835549758076,
+ "threshold": 0.7633876622588708,
  "reps": 400
 }

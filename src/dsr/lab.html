@@ -20,10 +20,9 @@ variants reaches by chance, given how widely their Sharpes spread. Your strategy
 clear it by a margin that shrinks with more years of results. "Spread" is the standard deviation of the
 annual Sharpe ratios of all the variants tried. Kurtosis 3 and skew 0 are normal returns; daily stock
 strategies usually have kurtosis well above 3.</p>
-<script>
+<script id="dsr-math">
+// The same formulas as dsr.stats, with no page code, so CI can run them in node.
 (() => {
-  const el = (id) => document.getElementById(id), CAL = $cal;
-  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   // Normal CDF (erf, Abramowitz-Stegun 7.1.26, error < 1.5e-7) and quantile (Acklam, < 1.2e-9).
   const cdf = (z) => {
     const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2);
@@ -53,6 +52,14 @@ strategies usually have kurtosis well above 3.</p>
     const trl = sr > bar ? 1 + v * (inv(0.95) / (sr - bar)) ** 2 : Infinity;
     return { psr: psr(0), bar: bar * k, dsr: psr(bar), trl_years: isFinite(trl) ? trl / c.days : null };
   };
+  window.dsrMath = { cdf, inv, emax };
+})();
+</script>
+<script>
+(() => {
+  const el = (id) => document.getElementById(id), CAL = $cal;
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const { emax } = window.dsrMath;
   const ids = ["sharpe", "years", "trials", "sd", "skew", "kurt", "days"];
   const pct = (x) => x > 0.999 ? "> 99.9%" : x < 0.001 ? "< 0.1%" : (100 * x).toFixed(1) + "%";
   function draw() {

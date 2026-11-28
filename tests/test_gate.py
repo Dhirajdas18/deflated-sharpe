@@ -55,3 +55,18 @@ def test_cli_subcommand(tmp_path, capsys):
     family(5, 300, seed=6).to_csv(p, index_label="date")
     assert cli(["gate", str(p), "--chosen", "s001"]) == 0
     assert "s001" in capsys.readouterr().out
+
+
+def test_dead_columns_dropped_but_counted():
+    f = family(5, 300, true_sr=0.05, seed=7)
+    f["flat"] = 0.001
+    f["empty"] = np.nan
+    g = gate(f)
+    assert g["n_tries"] == 7 and g["chosen"].startswith("s") and np.isfinite(g["dsr"])
+
+
+def test_cli_bad_dates(tmp_path):
+    p = tmp_path / "r.csv"
+    p.write_text("when,a,b\nnot-a-date,0.1,0.2\nalso-not,0.0,0.1\n")
+    with pytest.raises(SystemExit):
+        main([str(p)])

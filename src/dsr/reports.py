@@ -127,6 +127,17 @@ def _cal_cases() -> list[tuple[str, int, int, dict]]:
             ("tries correlated 0.9", mid, 756, {"rho": 0.9})]
 
 
+def _calibrated_level(rows: list[dict]) -> float:
+    """Median 5% DSR level over the cases with independent tries (correlated: finding 3)."""
+    return float(np.median([r["threshold"] for r in rows if "correlated" not in r["case"]]))
+
+
+def _rank_corr(a: dict, b: dict) -> float:
+    """Spearman correlation of two {name: value} maps over their shared names."""
+    k = list(a)
+    return float(pd.Series([a[n] for n in k]).rank().corr(pd.Series([b[n] for n in k]).rank()))
+
+
 def calibration_chart(rows: list[dict], out_dir: Path) -> None:
     """False-pass rate by case: DSR ≥ 0.95 against the quantile bar, with the 5% target."""
     fig, ax = plt.subplots(figsize=(12, 6))
@@ -164,8 +175,8 @@ def report_calibration(out_dir: Path, reps: int = 400) -> dict:
         null.append(row)
         out[f"{case}: fooled of {reps} at DSR ≥ 0.95 / quantile bar, DSR giving 5%"] = (
             f"{(a.dsr >= 0.95).sum()} / {a.qbar_pass.sum()}, {row['threshold']:.3f}")
-    thr = float(np.median([r["threshold"] for r in null]))
-    out["median DSR threshold giving 5%"] = round(thr, 3)
+    thr = _calibrated_level(null)
+    out["median DSR threshold giving 5%, independent tries"] = round(thr, 3)
     power, mid = [], CAL_TRIALS[1]
     idx = family(1, 756).index
     for j, annual in enumerate((1.0, 2.0)):
@@ -429,12 +440,14 @@ def report_search(out_dir: Path) -> dict:
         for label, c in chk.items():
             top = [n for n, _ in s["top10"]]
             names = list(s["net_all"])
-            pick = np.array([s["net_all"][n] for n in names])
-            later = np.array([c["sharpe"][n] for n in names])
-            rho = float(pd.Series(pick).rank().corr(pd.Series(later).rank()))  # Spearman
+            rho = _rank_corr(s["net_all"], c["sharpe"])
+            rho_gross = _rank_corr(s["gross_all"], c["sharpe"])
+            drag = {n: s["gross_all"][n] - s["net_all"][n] for n in names}
+            rho_cost = _rank_corr({n: -v for n, v in drag.items()}, c["sharpe"])
             win = s["winner"]
             held = c["mean"][win] > 0
             s["checks"][label] = {"held": held, "sharpe": c["sharpe"][win], "rho": rho,
+                                  "rho_gross": rho_gross, "rho_cost": rho_cost,
                                   "top10_sharpe": [c["sharpe"][n] for n in top],
                                   "top10_positive": sum(c["mean"][n] > 0 for n in top),
                                   "positive": sum(v > 0 for v in c["mean"].values())}
@@ -443,6 +456,9 @@ def report_search(out_dir: Path) -> dict:
             out[f"check {label}: rank correlation with the pick zone; top 10 still positive; "
                 "all positive"] = (f"{rho:.2f}; {s['checks'][label]['top10_positive']} of 10; "
                                    f"{s['checks'][label]['positive']} of {len(names)}")
+            out[f"check {label}: rank correlation of its after-cost Sharpes with the pick zone's "
+                "before-cost Sharpes; with lower cost drag alone"] = (
+                f"{rho_gross:.2f}; {rho_cost:.2f}")
     search_chart(s, out_dir)
     DATA.mkdir(parents=True, exist_ok=True)
     (DATA / "search.json").write_text(json.dumps(s, indent=1))
@@ -541,7 +557,7 @@ def report_verdict(out_dir: Path, reps: int = 400) -> dict:
     """`dsr gate` on cases with a known answer, then on the 136 next-day rules (2014-2019)."""
     from dsr.gate import gate
 
-    daily = 1 / math.sqrt(DAYS_A_YEAR)
+    daily = 1 / annualise(1.0, family(1, 756).index)  # the synthetic calendar gate() annualises by
     cases = {"no edge, 100 independent tries": ({}, 0.0, 1),
              "no edge, 10 ideas × 10 near-copies": ({"groups": 10, "rho_group": 0.9}, 0.0, 1),
              "real idea of Sharpe 2 (10 copies) among 10 ideas": (

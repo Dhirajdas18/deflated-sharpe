@@ -41,7 +41,7 @@ the same is repeated on 200 fresh families.
 - **0 of 200 may be too strict.** At 95% about 5% false passes are expected; whether the deflated check
   is calibrated, and what threshold gives 5%, is the next finding.
 
-### 2. "Deflated Sharpe ≥ 0.95" lets through 0–1 lucky winners in 400, not 20: about 0.77 is the real 95% check
+### 2. "Deflated Sharpe ≥ 0.95" lets through 0–1 lucky winners in 400, not 20: about 0.76 is the real 95% check
 
 <a href="docs/img/calibration.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/calibration.png"><img src="docs/img/calibration.gif" alt="Share of no-edge searches whose best strategy passes, by kind of search: the deflated check at 0.95 almost never, the 95% quantile bar near 5% unless the tries are correlated" width="720"></picture></a>
 
@@ -54,16 +54,16 @@ spread × Φ⁻¹(0.95^(1/N)). Power: one real strategy among 100, the rest no e
 
 - **The 0.95 check is far stricter than it says.** With independent tries the best no-edge strategy
   passed in 0 or 1 of 400 families in every case, against the 20 a 95% check allows.
-- **A deflated Sharpe of about 0.77 is the real 95% level.** The value that lets 20 of 400 through ran from
-  0.724 to 0.795 across tries, tails, skew, autocorrelation and track length (median 0.773).
+- **A deflated Sharpe of about 0.76 is the real 95% level.** The value that lets 20 of 400 through ran from
+  0.724 to 0.795 across tries, tails, skew, autocorrelation and track length (median 0.763).
 - **The quantile bar gets close to 5% without simulating.** It was fooled 9 to 28 times in 400 in those
   same cases.
 - **Being too strict hides real edges.** A real annual Sharpe of 2 was picked as the best in 314 of 400
-  families; the 0.95 check confirmed 72, the 0.773 level 208 and the quantile bar 204. At a real Sharpe of
-  1 it was picked in 98 and confirmed in 3, 21 and 20: three years is too short to find it among 100 tries.
-- **Correlated tries break both checks.** With tries correlated 0.5 and 0.9 the quantile bar was fooled 100
-  and 150 times in 400, the deflated check 8 and 10. Both read the luck bar from the spread of the tries'
-  Sharpes and count every try as a separate one; counting correlated tries is the next finding.
+  families; the 0.95 check confirmed 72, the 0.763 level 212 and the quantile bar 204. At a real Sharpe of
+  1 it was picked in 98 and confirmed in 3, 22 and 20: three years is too short to find it among 100 tries.
+- **Correlated tries break the quantile bar and the 0.76 level.** With tries correlated 0.5 and 0.9 the
+  quantile bar was fooled 100 and 150 times in 400, and a deflated Sharpe of 0.907 and 0.913 was needed for
+  5%. The deflated check at 0.95 stayed under 5% (8 and 10). Counting correlated tries is the next finding.
 
 ### 3. Near-copy tries: count them all, but measure luck with the best one's standard error
 
@@ -87,7 +87,7 @@ with the standard error of the best one's Sharpe; and three smaller counts from 
   in 383 of 400 searches and confirmed in 286 (Li–Ji 334, clusters 354). At Sharpe 1 it was picked in
   242 and confirmed in 52.
 
-### 4. A next-day trade costs about 0.2% intraday and 0.34–1.86% overnight: more than the stake in a year
+### 4. A next-day trade costs about 0.2% intraday and 0.34–1.86% overnight: 51–117% of the stake a year at ₹50,000
 
 <a href="docs/img/costs.png"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/costs.png"><img src="docs/img/costs.gif" alt="Cost of one next-day round trip by amount: overnight 0.34% to 1.86%, intraday 0.18% to 0.21%" width="720"></picture></a>
 
@@ -128,10 +128,13 @@ was read; the two later windows were then read once.
   after costs, against a luck bar of 1.38 for 136 tries. Deflated Sharpe ratio 0.000.
 - **It held up in 2020-2022, then faded.** Annual Sharpe 0.75 in 2020-2022 (745 days), −0.37 in 2023 –
   Nov 2025 (714 days). By the pre-registered test it held up once, failed once.
-- **The order of the rules repeated, the profits did not.** Rank correlation of the 136 Sharpes with the
-  pick zone: 0.83 and 0.85. Rules positive after costs: 6 of 136 in 2020-2022, 1 of 136 in 2023-2025.
-- **Caveat.** 2023-2025 had been looked at in earlier work for other questions; the 2020-2022 window had not
-  been used for next-day rules.
+- **Costs ranked the rules the same way each time; the before-cost edge did not carry over.** Rank
+  correlation of the 136 after-cost Sharpes with the pick zone's: 0.83 and 0.85. With the cost drag alone:
+  0.82 and 0.88. With the pick zone's before-cost Sharpes: 0.20 and 0.16. Rules positive after costs: 6 of
+  136 in 2020-2022, 1 of 136 in 2023-2025.
+- **Caveats.** 2023-2025 had been looked at in earlier work for other questions; the 2020-2022 window had not
+  been used for next-day rules. The volume signals use raw volume, so split and bonus days look like spikes
+  (8 of the 136 rules, none in the top 10).
 
 ### 6. Check a paper record every day and a no-edge rule looks proven 37% of the time
 
@@ -161,21 +164,21 @@ uv run dsr gate returns.csv            # first column dates, then one column of 
 
 It passes the chosen rule (by default the best) only if its daily Sharpe is above its own Sharpe standard
 error × Φ⁻¹(0.95^(1/N)), with N every variant tried (findings 2-3). Beside the verdict it prints the deflated
-Sharpe ratio against the level that really gives 5% (0.773), the Li–Ji count of tries, and how long to
+Sharpe ratio against the level that really gives 5% (0.763), the Li–Ji count of tries, and how long to
 paper-trade before looking once, or the stricter level for monthly looks (finding 6). Run on 400 fresh
 searches per case (100 tries, fat tails, 756 trading days) and on the real search of finding 5:
 
 - **No edge: passed 19 of 400 with independent tries and 14 of 400 with near-copies** (5% is 20).
-- **A real Sharpe-2 idea among 10 ideas × 10 near-copies: confirmed in 310 of 400; one real Sharpe-2 rule
-  among 100 independent: 219 of 400.**
+- **A real Sharpe-2 idea among 10 ideas × 10 near-copies: confirmed in 300 of 400; one real Sharpe-2 rule
+  among 100 independent: 209 of 400.**
 - **The 136 next-day rules: FAIL** (12-month winners, overnight, Sharpe 0.20 vs a bar of 1.38).
 
 | Situation | Do | Don't |
 |---|---|---|
 | Picked the best of many variants | `dsr gate` with every variant's daily returns after costs | Trust its plain Sharpe or t-stat (fooled 199 of 200, finding 1) |
-| Using the deflated Sharpe ratio | Treat about 0.77 as the 95% level | Require 0.95 (fooled 0-1 in 400, misses most real edges, finding 2) |
+| Using the deflated Sharpe ratio | Treat about 0.76 as the 95% level (independent variants) | Require 0.95 (fooled 0-1 in 400, misses most real edges, finding 2) |
 | Variants are near-copies | Count all of them; take luck from the best one's standard error | Shrink the count by correlation, or use the variants' own spread (finding 3) |
-| Next-day trading on Zerodha | Intraday, and keep picks that don't change; budget 0.21% a round trip (₹50,000 in 5) | Overnight delivery with small orders (DP ₹15.34 a stock sold, finding 4) |
+| Next-day trading on Zerodha | Intraday, budgeting 0.21% a round trip (₹50,000 in 5); overnight only if picks rarely change | Overnight delivery with small orders (DP ₹15.34 a stock sold, finding 4) |
 | A next-day rule from simple price and volume signals | Expect it to fail after costs (1 of 136 survived, then faded) | Trade it without the gate and a paper record (finding 5) |
 | Paper trading before adding money | Set the review length in advance and look once, or check monthly at PSR ≥ 0.9986 | Add money the first day it looks 95% good (37% of no-edge records, finding 6) |
 

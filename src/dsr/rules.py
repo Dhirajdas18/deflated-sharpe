@@ -39,7 +39,7 @@ def signals(w: dict) -> dict[str, pd.DataFrame]:
     c, o, hi, lo = w["adj_close"], w["adj_open"], w["adj_high"], w["adj_low"]
     s = {f"ret_{n}": c / c.shift(n) - 1 for n in LAGS}
     s["gap"] = o / c.shift(1) - 1
-    for n in (5, 20):
+    for n in (5, 20):  # raw volume: split and bonus days show false spikes (8 of 136 variants)
         s[f"volume_{n}"] = w["volume"] / w["volume"].shift(1).rolling(n).mean()
         s[f"delivery_{n}"] = w["deliv_pct"] - w["deliv_pct"].shift(1).rolling(n).mean()
     s["near_high"] = c / c.rolling(250).max()
@@ -50,7 +50,9 @@ def signals(w: dict) -> dict[str, pd.DataFrame]:
 
 def pick_returns(w: dict, score: pd.DataFrame, k: int, style: str,
                  capital: float = CAPITAL, costs: bool = True) -> pd.Series:
-    """Daily net excess return of the top `k` by `score` among top-200 stocks with a return."""
+    """Daily net excess return of the top `k` by `score` among top-200 stocks with a return.
+    Eligibility needs t+1 (and t+2) prices to exist, a slight look-ahead that only drops stocks
+    suspended the next day (rare). Days with fewer than k eligible stocks: NaN."""
     o1 = w["adj_open"].shift(-1)
     g = (w["adj_close"].shift(-1) if style == "intraday" else w["adj_open"].shift(-2)) / o1 - 1
     ok = w["in_uni"] & g.notna() & score.notna()
