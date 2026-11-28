@@ -18,7 +18,7 @@ enter a Sharpe ratio, a track record and the number of variants tried, and see w
 - [x] Next-day trading costs in India: overnight delivery against intraday
 - [x] A search over next-day rules on NSE stocks, checked once on later years
 - [x] How many days of paper results a next-day rule needs before it can be believed
-- [ ] What to use: one check to run before trusting any short-term rule
+- [x] What to use: one check to run before trusting any short-term rule (`dsr gate`)
 
 ## Findings
 
@@ -153,11 +153,37 @@ the plain Sharpe check at or above its threshold.
 - **The strict habit is slower but still finds real edges.** A real Sharpe of 2 was trusted in 302 of 400
   records by monthly shared looks (half by day 346), 387 by one look at day 756, 397 by daily checks.
 
+### 7. What to use: `dsr gate`, the check before trusting the best of a search
+
+```bash
+uv run dsr gate returns.csv            # first column dates, then one column of daily returns after costs per variant
+```
+
+It passes the chosen rule (by default the best) only if its daily Sharpe is above its own Sharpe standard
+error × Φ⁻¹(0.95^(1/N)), with N every variant tried (findings 2-3). Beside the verdict it prints the deflated
+Sharpe ratio against the level that really gives 5% (0.773), the Li–Ji count of tries, and how long to
+paper-trade before looking once, or the stricter level for monthly looks (finding 6). Run on 400 fresh
+searches per case (100 tries, fat tails, 756 trading days) and on the real search of finding 5:
+
+- **No edge: passed 19 of 400 with independent tries and 14 of 400 with near-copies** (5% is 20).
+- **A real Sharpe-2 idea among 10 ideas × 10 near-copies: confirmed in 310 of 400; one real Sharpe-2 rule
+  among 100 independent: 219 of 400.**
+- **The 136 next-day rules: FAIL** (12-month winners, overnight, Sharpe 0.20 vs a bar of 1.38).
+
+| Situation | Do | Don't |
+|---|---|---|
+| Picked the best of many variants | `dsr gate` with every variant's daily returns after costs | Trust its plain Sharpe or t-stat (fooled 199 of 200, finding 1) |
+| Using the deflated Sharpe ratio | Treat about 0.77 as the 95% level | Require 0.95 (fooled 0-1 in 400, misses most real edges, finding 2) |
+| Variants are near-copies | Count all of them; take luck from the best one's standard error | Shrink the count by correlation, or use the variants' own spread (finding 3) |
+| Next-day trading on Zerodha | Intraday, and keep picks that don't change; budget 0.21% a round trip (₹50,000 in 5) | Overnight delivery with small orders (DP ₹15.34 a stock sold, finding 4) |
+| A next-day rule from simple price and volume signals | Expect it to fail after costs (1 of 136 survived, then faded) | Trade it without the gate and a paper record (finding 5) |
+| Paper trading before adding money | Set the review length in advance and look once, or check monthly at PSR ≥ 0.9986 | Add money the first day it looks 95% good (37% of no-edge records, finding 6) |
+
 ## Quick start
 
 ```bash
 uv sync
-uv run dsr report basics                # topics: basics, calibration, trials, costs, search, paper
+uv run dsr report basics                # topics: basics, calibration, trials, costs, search, paper, verdict
 uv run python scripts/build_site.py     # site/index.html from docs/data
 uv run pytest
 ```
@@ -176,6 +202,7 @@ Findings 1-3 need no data. Later findings read a local NSE bhavcopy archive with
 - `src/dsr/costs.py`: Zerodha round-trip costs, delivery and intraday, dated.
 - `src/dsr/data.py`, `nextday.py`: the lake reader (stops at 26 Nov 2025) and next-day returns of the
   point-in-time top 200.
+- `src/dsr/gate.py`: `dsr gate` — the check, with its printout.
 - `src/dsr/paper.py`: the plain Sharpe check along a growing record; when each checking habit trusts it.
 - `src/dsr/rules.py`: 17 next-day signals, 136 variants, daily net excess return of each.
 - `src/dsr/trials.py`: effective number of tries (eigenvalue participation, Li–Ji, clusters) and the

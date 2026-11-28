@@ -1,0 +1,35 @@
+{
+ "cases": {
+  "no edge, 100 independent tries": {
+   "pass": 19,
+   "real": 0
+  },
+  "no edge, 10 ideas \u00d7 10 near-copies": {
+   "pass": 14,
+   "real": 0
+  },
+  "real idea of Sharpe 2 (10 copies) among 10 ideas": {
+   "pass": 315,
+   "real": 310
+  },
+  "one real Sharpe-2 rule among 100 independent": {
+   "pass": 231,
+   "real": 219
+  },
+  "search": {
+   "chosen": "ret_250+ top5 overnight",
+   "n_tries": 136,
+   "days": 1469,
+   "sharpe": 0.20379713432738933,
+   "bar": 1.3762789912524407,
+   "dsr": 0.0,
+   "dsr_calibrated_pass": false,
+   "n_liji": 57.000000000000014,
+   "review_days": 66950,
+   "review_years": 272.1403899569956,
+   "monthly_psr": 0.9986111111111111,
+   "pass": false
+  }
+ },
+ "reps": 400
+}

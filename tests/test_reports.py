@@ -79,3 +79,11 @@ def test_report_paper_runs(tmp_path, monkeypatch):
     d = json.loads((tmp_path / "paper.json").read_text())
     assert {"years", "rules"} <= set(d) and out
     assert (tmp_path / "paper.png").exists()
+
+
+def test_report_verdict_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(r, "DATA", tmp_path)
+    monkeypatch.setattr(r, "_search_returns", lambda: r.family(20, 300, seed=1))
+    out = r.report_verdict(tmp_path, reps=10)
+    assert any("136" in k or "search" in k for k in out)
+    assert (tmp_path / "verdict.json").exists()

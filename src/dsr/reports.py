@@ -531,6 +531,45 @@ def report_paper(out_dir: Path, reps: int = 400) -> dict:
     return out
 
 
+def _search_returns():
+    from dsr.rules import load, variant_returns, wide
+
+    return variant_returns(wide(load(PICK[1])), *PICK).dropna(how="all")
+
+
+def report_verdict(out_dir: Path, reps: int = 400) -> dict:
+    """`dsr gate` on cases with a known answer, then on the 136 next-day rules (2014-2019)."""
+    from dsr.gate import gate
+
+    daily = 1 / math.sqrt(DAYS_A_YEAR)
+    cases = {"no edge, 100 independent tries": ({}, 0.0, 1),
+             "no edge, 10 ideas × 10 near-copies": ({"groups": 10, "rho_group": 0.9}, 0.0, 1),
+             "real idea of Sharpe 2 (10 copies) among 10 ideas": (
+                 {"groups": 10, "rho_group": 0.9}, 2.0, 10),
+             "one real Sharpe-2 rule among 100 independent": ({}, 2.0, 1)}
+    out, res = {}, {}
+    for i, (case, (kw, annual, cols)) in enumerate(cases.items()):
+        true = np.zeros(100)
+        true[:cols] = annual * daily
+        passed = real = 0
+        for k in range(reps):
+            g = gate(family(100, 756, true_sr=true, df=5.0, seed=500_000 + 1000 * i + k, **kw))
+            passed += g["pass"]
+            real += g["pass"] and int(g["chosen"][1:]) < cols and annual > 0
+        res[case] = {"pass": passed, "real": real}
+        out[f"dsr gate, {case}, fat tails, 756 days: passed of {reps}"
+            + (" (the real one)" if annual else "")] = real if annual else passed
+    g = gate(_search_returns())
+    res["search"] = {k: v for k, v in g.items() if k != "pass"} | {"pass": g["pass"]}
+    out["dsr gate on the 136 next-day rules, 2014-2019"] = (
+        f"{'PASS' if g['pass'] else 'FAIL'}: {g['chosen']}, Sharpe {g['sharpe']:.2f} vs bar "
+        f"{g['bar']:.2f}; review length "
+        + ("never" if g["review_days"] is None else f"{g['review_years']:.1f} years"))
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / "verdict.json").write_text(json.dumps({"cases": res, "reps": reps}, indent=1))
+    return out
+
+
 REPORTS = {"basics": report_basics, "calibration": report_calibration, "trials": report_trials,
            "costs": report_costs, "search": report_search, "check": lambda _: run_checks(),
-           "paper": report_paper}
+           "paper": report_paper, "verdict": report_verdict}
