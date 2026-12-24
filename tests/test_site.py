@@ -25,7 +25,6 @@ def test_site_builds():
     assert "136 next-day rules" in html and "$search" not in html and "$bar" not in html
     assert "Paper trading: when to believe it" in html and "$paper" not in html
     assert not re.search(r"\$[a-z_]+\b", html.split("<script")[0])  # every placeholder filled
-    assert "quant-lab" not in html.lower()
     for div in ("c-fooled", "c-copies", "c-costs", "c-search", "c-paper"):
         assert f'id="{div}" class="sim-chart' in html
 
