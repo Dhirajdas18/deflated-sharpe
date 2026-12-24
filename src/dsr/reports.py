@@ -351,7 +351,7 @@ def _ann(r) -> float:
 
 
 def search_summary(net, gross) -> dict:
-    """Pick-zone winner, the dsr/03 gate (all tries, standard-error luck bar), DSR, Li–Ji count."""
+    """Pick-zone winner, finding 3's gate (all tries, standard-error luck bar), DSR, Li–Ji count."""
     from dsr.calibrate import quantile_bar
     from dsr.trials import n_liji, sr_se
 
@@ -477,7 +477,7 @@ def report_search(out_dir: Path) -> dict:
     return out
 
 
-DAYS_A_YEAR = 246  # NSE trading days a year, 2014-2019 (dsr/04)
+DAYS_A_YEAR = 246  # NSE trading days a year, 2014-2019
 PAPER_DAYS = 756
 
 
